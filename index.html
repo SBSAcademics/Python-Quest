@@ -90,7 +90,7 @@ table.ql tr.ql-done td{color:#9df0c4}
   <div class="keys">
     <span><b>Arrows</b> or <b>A D</b>: move</span><span><b>Space</b> or <b>Z</b>: jump (hold for higher)</span><span><b>Up / Down</b> on a vine: climb</span>
     <span><b>X</b> or <b>J</b>: strike</span><span>Hold <b>C</b> or <b>K</b>: shield</span><span><b>Shift</b> or <b>L</b>: Wind Step, once earned</span>
-    <span><b>E</b>: use, read, talk</span><span><b>M</b>: map of the Great Olive</span><span><b>Quest log</b> button: every numbered quest and what you have finished</span><span><b>Down + Jump</b>: drop through a platform</span><span><b>P</b>: pause</span>
+    <span><b>E</b>: use, read, talk</span><span><b>M</b>: map of the Great Olive</span><span><b>Quest log</b> button: every numbered quest and what you have finished</span><span><b>Q</b>: Codex Lens (see the Python the world runs on)</span><span><b>F</b>: Lantern Pulse, <b>H</b>: eat a ration (once earned)</span><span><b>I</b>: Scholar's sheet (rank, skills, gear)</span><span><b>Scholar Assist</b> button: no harm from foes, and dragons answered in Python</span><span><b>Down + Jump</b>: drop through a platform</span><span><b>P</b>: pause</span>
   </div>
   <p class="note">This game is practice. Your graded Python is written in JuiceMind, and every required task is listed in the <a href="outline.html" style="color:#e8c95a">course outline</a>, which needs no jumping or fighting. Nothing you type here leaves this device. Progress is saved in this browser.</p>
   <div class="row"><button class="btn" id="export-save">Export save</button><label class="btn dark">Import save <input id="import-save" type="file" accept=".json" style="max-width:180px"></label><button class="btn dark" id="restore-save">Restore autosave backup</button><button class="btn dark" id="undo-import">Undo last restore</button><button class="btn dark" id="portrait-open">Anchored Aspiration</button></div><p id="save-status" role="status" class="note"></p>
@@ -1582,11 +1582,11 @@ function questTitle(q){ if(q.kind==="L"){ const t=quizTopics().find(t=>t.id===q.
 function questSkill(q){ if(q.kind==="L"){ const t=quizTopics().find(t=>t.id===q.id); return t?t.title:""; } return DEVICES[q.id].concept.replace(/\s*\((Units?[^)]*)\)\s*$/,""); }
 function questDone(q){ return q.kind==="L"?!!(S.quiz[q.id]&&S.quiz[q.id].done):!!S.solved[q.id]; }
 function questStatus(q){ if(q.kind==="L"){ const st=S.quiz[q.id]; if(st&&st.done) return "Done"; const n=st&&Array.isArray(st.got)?st.got.length:0; return n?n+" of 8 answered":"Not yet"; }
-  if(q.kind==="B") return S.solved[q.id]?(S.flags[q.flag]?"Done. Scroll returned":"Python done. Dragon still to face"):"Not yet";
+  if(q.kind==="B") return S.solved[q.id]?(S.flags[q.flag]?"Done. Scroll returned"+(X().assisted[q.flag]?" (answered in Python with Scholar Assist)":""):"Python done. Dragon still to face"):"Not yet";
   return S.solved[q.id]?"Done":"Not yet"; }
 function questRanges(){ const out=[]; let a=null, b=null; QUESTS.forEach((q,i)=>{ if(questDone(q)){ if(a===null) a=q.n; b=q.n; } if((!questDone(q)||i===QUESTS.length-1)&&a!==null){ out.push(a===b?a:a+" to "+b); a=b=null; } }); return out.join(", "); }
 const questNext = () => QUESTS.find(q=>!questDone(q))||null;
-const questOf = e => e.k==="lectern"?QUEST_BY["L"+e.topic]:e.k==="terminal"?QUEST_BY["D"+e.dev]:e.k==="hoplite"?QUEST_BY.Dremedy:e.k==="bell"?QUEST_BY.Dbell:null;
+const questOf = e => e.k==="lectern"?QUEST_BY["L"+e.topic]:e.k==="terminal"?(QUEST_BY["D"+e.dev]||SIDE_BY[e.dev]||null):e.k==="hoplite"?QUEST_BY.Dremedy:e.k==="bell"?QUEST_BY.Dbell:e.k==="npc"&&e.ask?SIDE_BY[e.ask]:e.k==="owl"?SIDE_BY.owl:null;
 
 /* The path through each place follows the numbers: arithmetic practice before the bridge, function practice before the stair. */
 const questBuildRoom = buildRoom;
@@ -1601,7 +1601,7 @@ draw = function(){ questDraw(); if(G.mode!=="play"||G.cut||G.dialog) return; con
   for(const e of ROOM.ents){ const q=questOf(e); if(!q||e.x-ox<-30||e.x-ox>W+30) continue; const done=questDone(q), x=Math.round(e.x-ox+8);
     if(e.k==="terminal"){ const y=Math.round(e.y-oy-28); box(C,x-30,y,60,13); text(C,q.n+(done?" PY ✓":" PYTHON"),x,y+3,done?"#81efbb":"#81dbff","center"); }
     else { const y=Math.round(e.y-oy-(e.k==="lectern"?22:30)); box(C,x-15,y,30,13); text(C,q.n+(done?" ✓":""),x,y+3,done?"#81efbb":"#ffe27a","center"); } }
-  if(!G.toast&&!G.banner&&S.flags.intro){ const q=questNext(); px(C,4,H-15,W-8,13,"rgba(5,18,35,.9)"); text(C,q?("NEXT QUEST "+q.n+": "+questTitle(q).toUpperCase()).slice(0,62):"ALL "+QUESTS.length+" QUESTS COMPLETE",8,H-12,"#81dbff"); } };
+  if(!G.toast&&!G.banner&&S.flags.intro){ const q=questNext(); px(C,4,H-15,W-8,13,"rgba(5,18,35,.9)"); const tg=q&&ROOM.ents.find(e=>questOf(e)===q), far=tg?Math.round(Math.abs(tg.x-P.x)/T):0, way=!q?"":tg?(far<3?"  HERE":tg.x>P.x?"  "+far+" >>":"  << "+far):"  IN "+QUEST_UNITS[q.unit].place.toUpperCase(); text(C,q?("NEXT "+q.n+": "+questTitle(q).toUpperCase()).slice(0,60-way.length)+way:"ALL "+QUESTS.length+" QUESTS COMPLETE",8,H-12,"#81dbff"); } };
 const questOpenEditor = openEditor;
 openEditor = function(dev,opt){ questOpenEditor(dev,opt); const q=QUEST_BY["D"+dev]; if(q) $("ed-concept").textContent="QUEST "+q.n+" • "+$("ed-concept").textContent; };
 const questQuizHead = quizHead;
@@ -1613,6 +1613,8 @@ function questLogHTML(){ const done=QUESTS.filter(questDone).length, nx=questNex
   h+='<p class="ql-sum">'+(done?'Complete: '+esc(questRanges()):'No quests complete yet.')+(nx?' &middot; Next: '+nx.n:'')+'</p><table class="ql"><thead><tr><th>Quest</th><th>What it is</th><th>Python practiced</th><th>Status</th></tr></thead><tbody>';
   let u=0; for(const q of QUESTS){ if(q.unit!==u){ u=q.unit; const U=QUEST_UNITS[u]; h+='<tr class="ql-unit"><td colspan="4">'+(u===6?'Capstone':'Unit '+u+': '+esc(U.name))+' &middot; '+esc(U.place)+' ('+U.branch+')</td></tr>'; }
     const st=questStatus(q), ok=questDone(q); h+='<tr class="'+(ok?'ql-done':'')+'"><td class="ql-n">'+q.n+'</td><td>'+(q.kind==="L"?'Practice lectern, 8 questions':esc(questTitle(q)))+'</td><td>'+esc(questSkill(q))+'</td><td>'+(ok?'&#10003; ':'')+esc(st)+'</td></tr>'; }
+  h+='<tr class="ql-unit"><td colspan="4">Optional side quests &middot; not part of the assignment numbers</td></tr>'; for(const q of SIDE){ const ok=!!S.solved[q.id]; h+='<tr class="'+(ok?'ql-done':'')+'"><td class="ql-n">'+q.n+'</td><td>'+esc(DEVICES[q.id].title)+' &middot; '+esc(q.place)+'</td><td>'+esc(DEVICES[q.id].concept)+'</td><td>'+(ok?'&#10003; Done':'Not yet')+'</td></tr>'; }
+  h+='<tr class="ql-unit"><td colspan="4">Codex fragments: '+Object.keys(X().frags).length+' of '+FRAGS.length+' &middot; Rank: '+esc(masteryRank())+' &middot; Scholar Assist: '+(X().assist?'on':'off')+'</td></tr>';
   return h+'</tbody></table><p class="note">This is a practice record kept only in this browser. It is not a grade. Graded Python is written in JuiceMind, and your teacher&rsquo;s approval is separate.</p>'; }
 function openQuestLog(){ if(!S) return; if(G.mode==="play") G.mode="pause"; $("quest-body").innerHTML=questLogHTML(); $("quest-panel").showModal(); }
 document.addEventListener("DOMContentLoaded",()=>{ $("quest-open").onclick=openQuestLog; $("quest-close").onclick=()=>{ $("quest-panel").close(); CV.focus(); };
@@ -1997,8 +1999,8 @@ function renderLesson(){ const cards=LESSONS[QZ.tid], cd=cards[LS.i], last=LS.i=
   h+='<label class="l" for="ls-code">Run it, then change it</label><textarea id="ls-code" class="codebox" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="'+Math.max(4,cd.code.split("\n").length+1)+'">'+esc(cd.code)+'</textarea>';
   if(cd.inputs) h+='<p class="note">When it runs, input() will be answered with these, in order. You can change them.</p><div class="row ls-ins">'+cd.inputs.map((v,i)=>'<input class="ls-in" type="text" aria-label="Answer '+(i+1)+' for input()" value="'+esc(v)+'" placeholder="(an empty line)">').join("")+'</div>';
   h+='<div class="row"><button class="btn" type="button" id="ls-run">Run</button><button class="btn dark" type="button" id="ls-reset">Reset the example</button></div><div id="ls-out" aria-live="polite"></div><p class="hint"><strong>Try this.</strong> '+esc(cd.try)+'</p>';
-  h+='<div class="row">'+(LS.i>0?'<button class="btn dark" type="button" id="ls-back">Previous idea</button>':'')+'<button class="btn" type="button" id="ls-next">'+(last?(LS.back?"Back to the question":"Begin the questions"):"Next idea")+'</button><span class="sp"></span>'+(last?'':'<button class="btn dark" type="button" id="ls-skip">'+(LS.back?"Back to the question":"Skip to the questions")+'</button>')+'</div>';
-  $("qz-body").innerHTML=h; const sc=$("qz-scroll"); if(sc) sc.style.display="none";
+  h+='<div class="row">'+(LS.i>0?'<button class="btn dark" type="button" id="ls-back">Previous idea</button>':'')+'<button class="btn" type="button" id="ls-next">'+(last?(LS.back?"Back to the question":"Begin the questions"):"Next idea")+'</button><span class="sp"></span>'+(last?'':'<button class="btn dark" type="button" id="ls-skip">'+(LS.back?"Back to the question":"Skip to the questions")+'</button>')+'<button class="btn dark" type="button" id="ls-close">Close</button></div>';
+  $("qz-body").innerHTML=h; $("ls-close").onclick=closeQuiz; const sc=$("qz-scroll"); if(sc) sc.style.display="none";
   const ta=$("ls-code"), run=()=>lessonRun(cd); codeKeys(ta,run); $("ls-run").onclick=run; $("ls-reset").onclick=()=>{ renderLesson(); };
   $("ls-next").onclick=()=>{ if(last) lessonLeave(); else { LS.i++; renderLesson(); } }; if($("ls-back")) $("ls-back").onclick=()=>{ LS.i--; renderLesson(); }; if($("ls-skip")) $("ls-skip").onclick=lessonLeave;
   $("quiz").scrollTop=0; const pn=$("qz-body").closest(".panel"); if(pn) pn.scrollTop=0; $("ls-run").focus(); }
@@ -2018,6 +2020,806 @@ quizHead = function(){ lessonQuizHead(); let b=$("qz-scroll"); if(!b){ b=documen
 const lessonClose = closeQuiz;
 closeQuiz = function(){ LS=null; lessonClose(); };
 document.addEventListener("DOMContentLoaded",()=>{ if(window.PQ) Object.assign(window.PQ,{LESSONS,lessonOpen}); });
+
+/* Distinct upper regions and dragon chambers (December 2026). Original art, layout, and music.
+   The Observatory climbs by night across astrolabe terraces. The Harbor runs along a sea wall, a channel, and open piers.
+   The Clock Chamber has a moving gear and a floor pendulum. The Treasury has a stepped vault and falling coin.
+   Quest numbers, device positions, and what each device changes are the same as before. */
+(function(){ const mk=fn=>{ const cv=canvas(T,T); fn(cv.getContext("2d")); return cv; };
+  const base=buildTiles;
+  buildTiles=function(){ base();
+    TILE.observatory={ body:mk(c=>{ px(c,0,0,T,T,"#27305a"); px(c,0,7,T,1,"#1a2142"); px(c,0,15,T,1,"#1a2142"); px(c,4,0,1,7,"#1a2142"); px(c,11,8,1,7,"#1a2142"); px(c,6,2,2,1,"#3d4a86"); px(c,13,10,2,1,"#3d4a86"); px(c,2,11,1,1,"#e8c95a"); }),
+      top:mk(c=>{ px(c,0,0,T,T,"#27305a"); px(c,0,0,T,3,"#c9a23a"); px(c,0,0,T,1,"#f4e08a"); px(c,0,3,T,1,"#6e5518"); for(let i=1;i<T;i+=5) px(c,i,1,2,1,"#6e5518"); px(c,0,10,T,1,"#1a2142"); px(c,7,4,1,6,"#1a2142"); px(c,12,11,1,5,"#1a2142"); }),
+      plat:mk(c=>{ px(c,0,0,T,4,"#c9a23a"); px(c,0,0,T,1,"#f4e08a"); px(c,0,3,T,1,"#6e5518"); px(c,3,1,1,2,"#6e5518"); px(c,8,1,1,2,"#6e5518"); px(c,13,1,1,2,"#6e5518"); px(c,7,4,2,3,"#3d4a86"); }), crack:null };
+    TILE.harbor={ body:mk(c=>{ px(c,0,0,T,T,"#b9a47c"); px(c,0,7,T,1,"#93805c"); px(c,0,15,T,1,"#93805c"); px(c,6,0,1,7,"#93805c"); px(c,12,8,1,7,"#93805c"); px(c,2,2,3,1,"#d6c49a"); px(c,8,10,3,1,"#d6c49a"); px(c,1,12,2,2,"#5d8f7a"); }),
+      top:mk(c=>{ px(c,0,0,T,T,"#b9a47c"); px(c,0,0,T,4,"#8a5a34"); px(c,0,0,T,1,"#c98a50"); px(c,0,4,T,1,"#4a2e16"); px(c,5,0,1,4,"#4a2e16"); px(c,11,0,1,4,"#4a2e16"); px(c,0,10,T,1,"#93805c"); px(c,8,5,1,5,"#93805c"); px(c,3,11,1,5,"#93805c"); }),
+      plat:mk(c=>{ px(c,0,0,T,4,"#8a5a34"); px(c,0,0,T,1,"#c98a50"); px(c,0,3,T,1,"#4a2e16"); px(c,7,0,1,4,"#4a2e16"); px(c,2,4,2,5,"#5a3d25"); px(c,12,4,2,5,"#5a3d25"); }), crack:null };
+    TILE.clock={ body:mk(c=>{ px(c,0,0,T,T,"#4a3a2c"); px(c,0,7,T,1,"#33271c"); px(c,0,15,T,1,"#33271c"); px(c,7,0,1,7,"#33271c"); px(c,3,8,1,7,"#33271c"); px(c,12,8,1,7,"#33271c"); px(c,10,3,2,2,"#b08a3a"); px(c,5,11,2,2,"#b08a3a"); }),
+      top:mk(c=>{ px(c,0,0,T,T,"#4a3a2c"); px(c,0,0,T,3,"#b08a3a"); px(c,0,0,T,1,"#e8c95a"); px(c,0,3,T,1,"#33271c"); for(let i=0;i<T;i+=4) px(c,i+1,1,2,2,"#6e5518"); px(c,0,10,T,1,"#33271c"); px(c,7,4,1,6,"#33271c"); }),
+      plat:mk(c=>{ px(c,0,0,T,5,"#b08a3a"); px(c,0,0,T,1,"#f4e08a"); px(c,0,4,T,1,"#6e5518"); for(let i=0;i<T;i+=4) px(c,i,5,2,2,"#6e5518"); }), crack:null };
+    TILE.vault={ body:mk(c=>{ px(c,0,0,T,T,"#d8d2c4"); px(c,0,7,T,1,"#b3ab98"); px(c,0,15,T,1,"#b3ab98"); px(c,8,0,1,7,"#b3ab98"); px(c,3,8,1,7,"#b3ab98"); px(c,13,8,1,7,"#b3ab98"); px(c,4,3,5,1,"#c9bfa6"); px(c,9,12,4,1,"#c9bfa6"); }),
+      top:mk(c=>{ px(c,0,0,T,T,"#d8d2c4"); px(c,0,0,T,3,"#e8c95a"); px(c,0,0,T,1,"#fff7c0"); px(c,0,3,T,1,"#8a6a1c"); px(c,0,10,T,1,"#b3ab98"); px(c,6,4,1,6,"#b3ab98"); px(c,12,11,1,5,"#b3ab98"); }),
+      plat:mk(c=>{ px(c,0,0,T,5,"#f2ead8"); px(c,0,0,T,1,"#fff"); px(c,0,4,T,1,"#b3ab98"); px(c,1,5,2,3,"#e8c95a"); px(c,13,5,2,3,"#e8c95a"); }), crack:null }; };
+})();
+TUNES.workshop={bpm:104,wave:"triangle",lead:"A4 - C5 E5 - A5 - G5 E5 - C5 - D5 - - - F5 - A5 C6 - A5 - G5 F5 - D5 - E5 - - .",bass:"A2 - E3 - A2 - E3 - F2 - C3 - G2 - D3 - D3 - A2 - F2 - C3 - E3 - B2 - A2 - - .",drum:"k . . h . h k . . h . . k . h ."};
+TUNES.harbor={bpm:138,wave:"square",lead:"G5 - E5 G5 A5 - G5 E5 D5 - E5 G5 - - E5 - C5 - E5 G5 C6 - B5 A5 G5 - A5 G5 E5 - - .",bass:"C3 - G2 - C3 - E3 - G2 - D3 - G2 - B2 - A2 - E3 - F2 - C3 - G2 - D3 - C3 - - .",drum:"k . h . s . h h k . h . s . k h"};
+TUNES.sloth={bpm:112,wave:"sawtooth",lead:"E5 - - B4 - - E5 - D5 - - A4 - - D5 - C5 - - G4 - C5 - D5 E5 - - B4 - - - .",bass:"E2 - - E3 - - E2 - D2 - - D3 - - D2 - C2 - - C3 - - C2 - B1 - - B2 - B1 - -",drum:"k . . . s . . . k . . h s . . ."};
+TUNES.greed={bpm:158,wave:"sawtooth",lead:"F#5 - F#5 A5 - F#5 C#6 - B5 - A5 F#5 - E5 F#5 - F#5 - A5 C#6 - E6 D6 - C#6 - A5 F#5 G#5 - F5 .",bass:"F#2 F#3 F#2 F#3 F#2 F#3 F#2 F#3 D2 D3 D2 D3 E2 E3 E2 E3 F#2 F#3 F#2 F#3 A2 A3 A2 A3 B2 B3 B2 B3 C#3 C#4 C#3 C#4",drum:"k k s . k . s k k k s . k . s s"};
+(function(){ const prev=Sound.play; Sound.play=function(name){ if(["workshop","harbor","sloth","greed"].includes(name)) kenneyPlay.call(Sound,name); else prev.call(Sound,name); }; })();
+
+function buildObservatory(F){ const r=makeRoom("workshop","The Observatory of Habits",100,36,"observatory");
+  r.rect(0,30,64,6,"#"); r.spawn={x:3,y:28};
+  r.add(ent("door",2,28,{to:"tree",at:{x:24,y:18},label:"Anchored Aspiration Tree"}));
+  r.add(ent("lantern",8,29,{id:"w1"}));
+  r.add(ent("sign",5,29,{text:"OBSERVATORY: Code the loom to climb the tower, filter strong signals, and wake the Clock of Diligence. Sloth yields to faithful practice."}));
+  r.add(ent("lectern",11,29,{topic:"t07"})); r.add(ent("crawler",17,29,{y:30*T-12,w:16,h:12,hp:2,x0:13*T,x1:21*T})); r.add(ent("lectern",22,29,{topic:"t08"}));
+  r.add(ent("terminal",24,29,{dev:"loopbridge"}));
+  r.rect(34,20,2,10,"#");
+  const hs=Array.isArray(F.steps)?F.steps:(F.loopbridge?[2,4,6,8]:null); if(hs) hs.forEach((h,i)=>{ if(h>0) r.rect(27+i*2,30-Math.min(12,h),2,1,"="); });
+  r.rect(36,20,9,1,"="); r.rect(44,20,1,10,"H");
+  r.add(ent("seed",40,19,{id:"seed-workshop"})); r.add(ent("moth",39,15,{w:14,h:10,hp:1}));
+  r.rect(47,18,3,1,"="); r.rect(52,16,3,1,"="); r.rect(56,14,3,1,"=");                 /* star decks above the signal hall */
+  r.add(ent("lectern",46,29,{topic:"t09"})); r.add(ent("terminal",53,29,{dev:"beacon"}));
+  r.rect(61,0,2,30,F.beacon?".":"G");
+  r.rect(64,28,6,8,"#"); r.rect(70,26,8,10,"#"); r.rect(78,24,8,12,"#"); r.rect(86,22,14,14,"#");   /* the astrolabe terraces */
+  r.add(ent("lectern",74,25,{topic:"t10"})); r.add(ent("moth",71,20,{w:14,h:10,hp:1}));
+  r.add(ent("lantern",80,23,{id:"w2"})); r.add(ent("moth",84,17,{w:14,h:10,hp:1}));
+  r.add(ent("sign",87,21,{text:"The Clock Chamber is ahead. The Dragon of Sloth lets the hours run down. Keep off the floor when the pendulum passes, and ride the gear."}));
+  r.add(ent("spitter",92,20,{y:22*T-18,w:14,h:18,hp:2}));
+  r.add(ent("door",97,20,{to:"sloth",at:{x:2,y:9},label:"The Clock Chamber",needFlag:"beacon",need:12}));
+  return r; }
+function buildHarbor(F){ const r=makeRoom("harbor","The Harbor of Service",100,36,"harbor");
+  r.rect(0,30,78,6,"#"); r.rect(91,30,9,6,"#"); r.rect(78,35,13,1,"#"); r.rect(78,34,13,1,"^"); r.spawn={x:3,y:28};
+  r.add(ent("door",2,28,{to:"tree",at:{x:9,y:6},label:"Anchored Aspiration Tree"}));
+  r.add(ent("lantern",8,29,{id:"h1"}));
+  r.add(ent("sign",5,29,{text:"HARBOR: Find the safe footholds on the sea wall, share the stores fairly, and balance the Scales of Generosity. Your code serves the whole community."}));
+  r.add(ent("lectern",11,29,{topic:"t11"})); r.add(ent("crawler",15,29,{y:30*T-12,w:16,h:12,hp:2,x0:13*T,x1:18*T})); r.add(ent("lectern",19,29,{topic:"t12"}));
+  r.add(ent("terminal",24,29,{dev:"rescue"}));
+  r.rect(34,20,2,10,"#"); if(F.rescue) [2,4,6,8].forEach((h,i)=>r.rect(27+i*2,30-h,2,1,"="));
+  r.rect(36,20,9,1,"="); r.rect(44,20,1,10,"H");
+  r.add(ent("seed",40,19,{id:"seed-harbor"})); r.add(ent("moth",39,15,{w:14,h:10,hp:1}));
+  r.add(ent("lectern",47,29,{topic:"t13"})); r.add(ent("lectern",50,29,{topic:"t14"})); r.add(ent("terminal",53,29,{dev:"supplies"}));
+  r.rect(60,30,12,5,"."); r.rect(60,34,12,1,"^"); if(F.supplies) r.rect(60,30,12,1,"=");
+  r.add(ent("lectern",74,29,{topic:"t15"})); r.add(ent("spitter",76,28,{y:30*T-18,w:14,h:18,hp:2}));
+  r.rect(79,28,3,1,"="); r.rect(83,26,3,1,"="); r.rect(87,28,4,1,"=");                 /* warehouse roofs over the open water */
+  r.add({k:"lift",boat:true,x:79*T,y:30*T+2,w:32,h:7,x0:78*T+2,x1:91*T-34,vxb:.45,base:30*T+2,rise:0,dir:-1,wait:0,py:30*T+2,dy:0});
+  r.add(ent("moth",84,20,{w:14,h:10,hp:1}));
+  r.add(ent("lantern",92,29,{id:"h2"})); r.add(ent("lectern",94,29,{topic:"t16"}));
+  r.add(ent("door",97,28,{to:"greed",at:{x:2,y:9},label:"The Treasury",needFlag:"supplies",need:16}));
+  return r; }
+function buildArena(id,F){ const sl=id==="sloth", r=makeRoom(id,sl?"The Clock Chamber":"The Treasury",20,14,sl?"clock":"vault");
+  r.rect(0,11,20,3,"#"); r.rect(0,0,1,11,"#"); r.rect(19,0,1,11,"#"); r.spawn={x:2,y:9};
+  r.add(ent("door",1,9,{to:sl?"workshop":"harbor",at:sl?{x:95,y:20}:{x:95,y:28},label:"Return to branch"}));
+  r.add(ent("terminal",3,10,{dev:sl?"rhythm":"sharing",anvil:true}));
+  if(sl){ r.rect(5,8,3,1,"="); r.add({k:"lift",gear:true,x:9*T,y:8*T,w:48,h:7,base:8*T,amp:44,period:60,rise:0,dir:-1,wait:0,py:8*T,dy:0}); r.haz={kind:"pendulum",px:7.5*T,py:-60,len:228,max:.32,period:72}; }
+  else { r.rect(4,9,3,1,"="); r.rect(8,7,3,1,"="); r.rect(11,5,2,1,"="); r.haz={kind:"coins",t:0,marks:[],coins:[]}; }
+  if(!F[id]) r.add({k:"dragon",kind:id,x:12*T+8,y:11*T-66,w:120,h:66});
+  else r.add(ent("sign",10,10,{text:"This scroll is home. Keep practicing, and carry these habits into service. Teacher approval remains separate."}));
+  return r; }
+const regionsBuildRoom=buildRoom;
+buildRoom=function(id,F){ return id==="workshop"?buildObservatory(F):id==="harbor"?buildHarbor(F):(id==="sloth"||id==="greed")?buildArena(id,F):regionsBuildRoom(id,F); };
+
+/* moving platforms: the harbor boat drifts side to side, the clock gear rises and falls */
+const regionsUpdateLift=updateLift;
+updateLift=function(p){
+  if(p.boat){ p.py=p.y; p.dy=0; const x0=p.x; p.x+=p.vxb; if(p.x<=p.x0){ p.x=p.x0; p.vxb=Math.abs(p.vxb); } if(p.x>=p.x1){ p.x=p.x1; p.vxb=-Math.abs(p.vxb); } if(P.riding===p) P.x+=p.x-x0; return; }
+  if(p.gear){ p.py=p.y; p.y=p.base-(Math.sin(G.t/p.period)*.5+.5)*p.amp; p.dy=p.y-p.py; if(P.riding===p||(P.onGround&&P.groundCh==="p"&&P.x+P.w>p.x&&P.x<p.x+p.w&&Math.abs(P.y+P.h-p.py)<3)) P.y=p.y-P.h; return; }
+  regionsUpdateLift(p); };
+const regionsDrawLift=drawLift;
+drawLift=function(c,p,ox,oy){ const x=Math.round(p.x-ox), y=Math.round(p.y-oy);
+  if(p.boat){ px(c,x-3,y,p.w+6,3,"#8a5a34"); px(c,x-3,y,p.w+6,1,"#c98a50"); px(c,x-1,y+3,p.w+2,3,"#6e4a22"); px(c,x+2,y+6,p.w-4,2,"#4a2e16"); px(c,x+p.w/2,y-18,1,18,"#4a2e16"); c.fillStyle="#f2ead8"; c.beginPath(); c.moveTo(x+p.w/2+1,y-17); c.lineTo(x+p.w/2+11,y-5); c.lineTo(x+p.w/2+1,y-4); c.fill(); return; }
+  if(p.gear){ px(c,x,y,p.w,6,"#b08a3a"); px(c,x,y,p.w,1,"#f4e08a"); px(c,x,y+5,p.w,1,"#6e5518"); for(let i=((G.t>>3)%6);i<p.w;i+=6) px(c,x+i,y+6,3,2,"#6e5518"); px(c,x+p.w/2-1,y+8,2,120,"#33271c"); return; }
+  regionsDrawLift(c,p,ox,oy); };
+
+/* chamber hazards: they run only while the dragon is up */
+function pendulumBob(h){ const a=Math.sin(G.t/h.period)*h.max; return { x:h.px+Math.sin(a)*h.len, y:h.py+Math.cos(a)*h.len, a }; }
+const regionsUpdateFoes=updateFoes;
+updateFoes=function(){ regionsUpdateFoes(); const h=ROOM.haz, d=h&&ROOM.ents.find(e=>e.k==="dragon"); if(!h||!d||d.st==="defeat") return;
+  if(h.kind==="pendulum"){ const b=pendulumBob(h); if(overlap(P,{x:b.x-6,y:b.y-6,w:12,h:12})) hurtPlayer(1,Math.sign(Math.cos(G.t/h.period))||1,{unblockable:true}); }
+  else { h.t++; if(h.t===150){ const cols=[Math.floor(cxOf(P)/T)]; while(cols.length<3){ const c=2+Math.floor(Math.random()*10); if(!cols.includes(c)) cols.push(c); } h.marks=cols.filter(c=>c>=1&&c<=12); Sound.fx("pickup"); }
+    if(h.t>=195){ for(const c of h.marks) h.coins.push({x:c*T+5,y:4,vy:.6}); h.marks=[]; h.t=0; }
+    for(const k of h.coins){ k.vy=Math.min(k.vy+.09,4.2); k.y+=k.vy; const ch=ROOM.at(Math.floor((k.x+3)/T),Math.floor((k.y+6)/T)); if(isSolid(ch)||ch==="="){ k.gone=true; Parts.burst(k.x+3,k.y+4,6,["#ffe27a","#fff"],1.3,16); Sound.fx("land"); } else if(overlap(P,{x:k.x,y:k.y,w:6,h:6})){ k.gone=true; hurtPlayer(1,0,{unblockable:true}); } }
+    h.coins=h.coins.filter(k=>!k.gone); } };
+
+/* backdrops for the four new places */
+const regionsBackdrop=drawBackdrop;
+drawBackdrop=function(c,r,ox,oy,t,F){ const th=r.theme;
+  if(th==="observatory"){ sky(c,"#0c1238","#2c3a7a"); for(let i=0;i<70;i++){ const q=rng(i*31+7); const x=(q()*520-ox*.08)%520, y=q()*120; px(c,(x+520)%520-100,y,q()<.15?2:1,1,(t+i*13)%120<90?"#fff7d0":"#7a8ad0"); }
+    ell(c,250-ox*.03,34,13,13,"#f2ead8"); ell(c,245-ox*.03,31,11,11,"#0c1238");
+    tileX(c,strip("o-dome",260,120,g=>{ g.strokeStyle="#1f2a5c"; g.lineWidth=3; for(let i=0;i<3;i++){ g.beginPath(); g.arc(60+i*90,120,58,3.1416,0); g.stroke(); px(g,58+i*90,36,4,30,"#1f2a5c"); } px(g,0,112,260,8,"#1f2a5c"); }),ox*.2,62-oy*.06);
+    tileX(c,strip("o-rings",300,130,g=>{ g.lineWidth=2; for(const [x,y,rr] of [[70,70,40],[220,60,30]]){ g.strokeStyle="#8a6a1c"; g.beginPath(); g.ellipse(x,y,rr,rr,0,0,6.283); g.stroke(); g.strokeStyle="#c9a23a"; g.beginPath(); g.ellipse(x,y,rr,rr*.35,.5,0,6.283); g.stroke(); g.beginPath(); g.ellipse(x,y,rr*.4,rr,-.3,0,6.283); g.stroke(); px(g,x-1,y+rr,3,130,"#3d4a86"); } }),ox*.45,40-oy*.2);
+    if(F.beacon){ for(let i=0;i<3;i++){ const x=(55+i*2)*T-ox+8, y=27*T-oy; c.globalAlpha=.5+.3*Math.sin(t/9+i); ell(c,x,y,4,4,"#b7ff9e"); c.globalAlpha=1; } }
+    if(F.sloth){ c.globalAlpha=.12; px(c,0,0,W,H,"#f4e08a"); c.globalAlpha=1; } return; }
+  if(th==="harbor"){ sky(c,F.greed?"#7fc4f0":"#f0a070",F.greed?"#e6f6d8":"#ffe0b0"); ell(c,60-ox*.02,52,18,18,"#fff2c0");
+    const sea=Math.max(40,31*T-oy-70); px(c,0,sea,W,H-sea,"#2f6f96"); for(let i=0;i<10;i++) px(c,((i*47+t*.25)%(W+40))-20,sea+6+i*7,22,1,"#8fc4d0");
+    tileX(c,strip("h-ships",320,60,g=>{ for(const [x,s] of [[40,1],[190,.8]]){ px(g,x,44,46*s,7,"#5a3d25"); px(g,x+4,51,38*s,3,"#3a2a1a"); px(g,x+22*s,8,2,36,"#3a2a1a"); g.fillStyle="#f2ead8"; g.beginPath(); g.moveTo(x+24*s,10); g.lineTo(x+44*s,38); g.lineTo(x+24*s,40); g.fill(); g.fillStyle="#d8cdb6"; g.beginPath(); g.moveTo(x+20*s,14); g.lineTo(x+4*s,38); g.lineTo(x+20*s,40); g.fill(); } }),ox*.18+t*.03,sea-52);
+    tileX(c,strip("h-wall",192,90,g=>{ px(g,0,30,192,60,"#c9b48a"); px(g,0,30,192,3,"#e8d8b0"); for(let x=0;x<192;x+=48){ px(g,x+6,6,30,24,"#e8dcc0"); g.fillStyle="#a85a3a"; g.beginPath(); g.moveTo(x+2,8); g.lineTo(x+21,-4); g.lineTo(x+40,8); g.fill(); px(g,x+17,16,8,14,"#5a3d25"); px(g,x+9,12,5,5,"#6f8fb0"); } for(let y=40;y<90;y+=10) px(g,0,y,192,1,"#a8946c"); }),ox*.5,30*T-oy-88);
+    if(F.supplies){ for(const tx of [19,21,23]) Kenney.sprite(c,"produce",tx*T-ox,29*T-oy); }
+    return; }
+  if(th==="clock"){ px(c,0,0,W,H,"#1c1410"); for(let y=0;y<H;y+=24) px(c,0,y,W,1,"#2a2018"); const cx=120-ox, cy=70-oy;
+    ell(c,cx,cy,62,62,"#6e5518"); ell(c,cx,cy,58,58,"#e8dcc0"); for(let i=0;i<12;i++){ const a=i*.5236; px(c,cx+Math.sin(a)*50-1,cy-Math.cos(a)*50-1,3,3,"#4a3a2c"); }
+    const hand=(a,l,w,col)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.sin(a)*l,cy-Math.cos(a)*l); c.stroke(); }; const run=F.rhythm?t/40:1.1; hand(run/12,30,3,"#33271c"); hand(run,44,2,"#33271c"); ell(c,cx,cy,3,3,"#b08a3a");
+    for(const [gx,gy,gr,sp] of [[250,40,22,1],[285,70,14,-1.6],[30,150,18,1.3]]){ const a0=(F.rhythm?t/50:0)*sp; ell(c,gx-ox,gy-oy,gr,gr,"#4a3a2c"); ell(c,gx-ox,gy-oy,gr-5,gr-5,"#1c1410"); for(let i=0;i<8;i++){ const a=a0+i*.785; px(c,gx-ox+Math.cos(a)*gr-2,gy-oy+Math.sin(a)*gr-2,4,4,"#4a3a2c"); } }
+    return; }
+  if(th==="vault"){ px(c,0,0,W,H,"#3a3448"); for(let x=8-ox%64;x<W;x+=64){ px(c,x,0,12,H,"#544c66"); px(c,x+2,0,2,H,"#6c6480"); px(c,x-3,0,18,5,"#6c6480"); } c.fillStyle="#2a2636"; c.beginPath(); c.arc(100-ox,90-oy,70,3.1416,0); c.fill(); px(c,30-ox,90-oy,140,90,"#2a2636");
+    const q=rng(77); for(let i=0;i<26;i++){ const x=18+q()*280-ox, hh=6+q()*26; ell(c,x,11*T-oy,10+q()*14,hh,i%2?"#c9a23a":"#e8c95a"); } for(let i=0;i<16;i++){ const x=20+q()*270-ox, y=11*T-oy-4-q()*24; if((t+i*11)%70<8) px(c,x,y,2,2,"#fff"); }
+    return; }
+  regionsBackdrop(c,r,ox,oy,t,F); };
+const regionsForeground=drawForeground;
+drawForeground=function(c,r,ox,oy,t,F){ const th=r.theme; if(th==="observatory"||th==="clock"||th==="vault") return;
+  if(th==="harbor"){ const q=rng(23); for(let i=0;i<10;i++){ const x=((q()*r.w*T+t*(.3+q()*.3))%(r.w*T))-ox, y=30*T-oy-4-((t*(.3+q()*.2)+q()*30)%30); if(x>0&&x<W){ c.globalAlpha=.5; px(c,x,y,1,1,"#eaffff"); c.globalAlpha=1; } }
+    for(let x=78*T;x<91*T;x+=8){ const sx=x-ox; if(sx>-8&&sx<W) px(c,sx,33*T-oy+4+Math.sin((t+x)/14)*2,8,T*2,"rgba(47,111,150,.78)"); } for(let x=60*T;x<72*T;x+=8){ const sx=x-ox; if(sx>-8&&sx<W) px(c,sx,33*T-oy+4+Math.sin((t+x)/14)*2,8,T*2,"rgba(47,111,150,.78)"); } return; }
+  regionsForeground(c,r,ox,oy,t,F); };
+const regionsDraw=draw;
+draw=function(){ regionsDraw(); if(G.mode==="title"||G.mode==="create"||G.mode==="map"||!ROOM||!ROOM.haz) return; const h=ROOM.haz, d=ROOM.ents.find(e=>e.k==="dragon"); if(!d||d.st==="defeat") return; const c=C, ox=Cam.ox(), oy=Cam.oy();
+  if(h.kind==="pendulum"){ const b=pendulumBob(h); c.strokeStyle="#b08a3a"; c.lineWidth=1; c.beginPath(); c.moveTo(h.px-ox,h.py-oy); c.lineTo(b.x-ox,b.y-oy); c.stroke(); ell(c,b.x-ox,b.y-oy,7,7,"#6e5518"); ell(c,b.x-ox,b.y-oy,5,5,"#e8c95a"); ell(c,b.x-ox-2,b.y-oy-2,1,1,"#fff"); }
+  else { for(const m of h.marks){ if((G.t>>2)&1){ px(c,m*T+4-ox,T-oy,8,2,"#ffe27a"); px(c,m*T+7-ox,T+2-oy,2,6,"#ffe27a"); } px(c,m*T+7-ox,11*T-oy-2,2,2,"#ffe27a"); } for(const k of h.coins){ ell(c,k.x+3-ox,k.y+3-oy,3,3,"#c9a23a"); ell(c,k.x+3-ox,k.y+3-oy,2,2,"#ffe27a"); px(c,k.x+2-ox,k.y+1-oy,1,1,"#fff"); } } };
+
+/* Optional side content (December 2026): one warm-up, three abilities the player programs, four townspeople, an owl,
+   twelve Codex fragments, and the Scholar Assist answers. Every task is standard Python, checked by running it.
+   None of it changes quest numbers 1.1 to 6.2, Codex pages, or the dragon doors. Virtue is never scored. */
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const xFresh=()=>({assist:false,frags:{},pulse:null,chime:0,satchel:0,rations:0,owl:"",assisted:{}});
+function X(){ if(!S.x) S.x=xFresh(); return S.x; }
+const FRAGS=[ ["f-k1","garden",38,18],["f-k2","garden",88,23],["f-k3","garden",112,25,1],
+  ["f-l1","village",39,30],["f-l2","village",75,26],["f-l3","village",58,36,1],
+  ["f-g1","workshop",57,12],["f-g2","workshop",67,26,1],["f-g3","workshop",90,19],
+  ["f-s1","harbor",84,24],["f-s2","harbor",86,28],["f-s3","harbor",42,18,1] ];
+const GEAR=[ {room:"garden",key:"cloak",name:"Olive Cloak",does:"After a blow you are safe from harm for half a second longer."},
+  {room:"village",key:"buckler",name:"Bronze Buckler",does:"A blocked blow no longer pushes you back."},
+  {room:"workshop",key:"charm",name:"Astrolabe Charm",does:"Lantern Pulse is ready again a third sooner."},
+  {room:"harbor",key:"salve",name:"Dittany Salve",does:"The Ration Satchel carries one more ration."} ];
+const fragCount=room=>FRAGS.filter(f=>f[1]===room&&X().frags[f[0]]).length;
+const hasGear=key=>{ const g=GEAR.find(g=>g.key===key); return !!g&&fragCount(g.room)===3; };
+const rationCap=()=>X().satchel?X().satchel+(hasGear("salve")?1:0):0;
+const sideValid=validState;
+validState=function(o){ const s=sideValid(o); if(!s) return s; const x=xFresh(), q=(o&&o.x&&typeof o.x==="object")?o.x:{}; x.assist=q.assist===true;
+  FRAGS.forEach(f=>{ if(q.frags&&q.frags[f[0]]) x.frags[f[0]]=1; });
+  if(s.solved.pulse&&q.pulse&&Number.isInteger(q.pulse.r)&&Number.isInteger(q.pulse.s)) x.pulse={r:clampN(q.pulse.r,1,5),s:clampN(q.pulse.s,1,3)};
+  if(s.solved.chime&&Number.isInteger(q.chime)) x.chime=clampN(q.chime,1,4);
+  if(s.solved.satchel&&Number.isInteger(q.satchel)) x.satchel=clampN(q.satchel,1,3);
+  x.rations=Number.isInteger(q.rations)?clampN(q.rations,0,x.satchel?x.satchel+1:0):0;
+  if(s.solved.owl&&typeof q.owl==="string"&&/^[wfhr]{40}$/.test(q.owl)) x.owl=q.owl;
+  ["pride","envy","sloth","greed"].forEach(k=>{ if(q.assisted&&q.assisted[k]===true&&s.flags[k]) x.assisted[k]=true; }); s.x=x; return s; };
+
+const OWL_CALLS=[]; for(let h=1;h<=10;h++) for(const s of [false,true]) for(const f of [false,true]) OWL_CALLS.push(["choose_action",[h,s,f]]);
+const RUNS={label:"The program runs without an error",expr:"err is None",fix:"Read the error message and the line it names."};
+Object.assign(DEVICES,{
+ kindle:{ title:"The Courtyard Lantern", concept:"Warm-up: a variable holds a value", reads:["lantern"], inputs:[],
+  story:"The lantern in the Lyceum courtyard went dark when the Codex was taken. It reads one Python variable, named lantern, and lights when that variable holds the word lit.",
+  goal:"Store the text \"lit\" in the variable lantern, and print it.",
+  starter:'# The courtyard lantern reads the variable named lantern.\nlantern = "dark"\nprint(lantern)\n',
+  checks:[RUNS,{label:"lantern holds text",expr:"type(ns.get('lantern')) is str",fix:"Keep the quotation marks: text needs them."},{label:"lantern holds the word lit",expr:"ns.get('lantern') == 'lit'",fix:"Change the word inside the quotation marks."},{label:"The program prints it",expr:"'lit' in lines",fix:"Keep print(lantern) as the last line."}],
+  hints:["The equals sign stores the value on its right under the name on its left.","Change \"dark\" to \"lit\". Keep the quotation marks.","lantern = \"lit\""],
+  learned:"A variable is a name for a value. Change the value and everything that reads the name sees the change." },
+ pulse:{ title:"The Lantern Pulse", concept:"Variables and if / else tune an ability (Units 1 and 2)", reads:["radius","stun"], inputs:[],
+  story:"The lamp maker will fit your lantern to give off a pulse that stops nearby foes in their tracks and shows what is hidden. The pulse reads two variables. Its reach is half the oil you carry. With plenty of oil it holds foes for 2 seconds; with less, for 1.",
+  goal:"Set radius to half the oil as a whole number. If oil is at least 6, set stun to 2; otherwise set it to 1.",
+  starter:'# Your lantern reads radius (tiles) and stun (seconds).\noil = 6\nradius = 0\nstun = 0\nprint(radius, stun)\n',
+  checks:[RUNS,{label:"radius is half the oil: 3",expr:"type(ns.get('radius')) is int and ns.get('radius') == 3",fix:"Divide oil by 2 with // so the answer is a whole number."},{label:"With 6 oil the stun is 2",expr:"ns.get('stun') == 2",fix:"Use if oil >= 6: to choose the stun."},{label:"With 4 oil: radius 2 and stun 1",expr:"ns.get('radius') == 2 and ns.get('stun') == 1",replace:{oil:"4"},fix:"Calculate from oil, and give else: its own value."}],
+  hints:["radius = oil // 2","An if needs a colon, and the line beneath it is indented.","if oil >= 6:\n    stun = 2\nelse:\n    stun = 1"],
+  learned:"You gave your own ability its numbers. A variable calculated from another changes with it, and if / else chooses between two results." },
+ chime:{ title:"The Chime Step", concept:"A while loop counts (Unit 3)", reads:["steps"], inputs:[],
+  story:"The observatory's bell founder can hang a chime on your Wind Step. Each ring spends some of its energy, and it rings for as long as enough remains. The chime reads the variable steps: how many times it rang. Each ring wards you a little longer.",
+  goal:"Count how many times the loop runs, in the variable steps.",
+  starter:'# The chime reads the variable named steps.\nenergy = 10\ncost = 3\nsteps = 0\nwhile energy >= cost:\n    energy = energy - cost\nprint(steps)\n',
+  checks:[RUNS,{label:"steps is a whole number",expr:"type(ns.get('steps')) is int",fix:"Keep steps = 0 before the loop."},{label:"With 10 energy and a cost of 3, it rings 3 times",expr:"ns.get('steps') == 3",fix:"Add 1 to steps inside the loop, each time it runs."},{label:"With 20 energy and a cost of 5, it rings 4 times",expr:"ns.get('steps') == 4",replace:{energy:"20",cost:"5"},fix:"Count inside the loop instead of typing 3."}],
+  hints:["The loop already runs the right number of times. It only needs to count.","Add a second indented line inside the loop.","steps = steps + 1"],
+  learned:"A counter starts at 0 before a loop and grows by 1 inside it. When the loop ends, it holds how many times the loop ran." },
+ satchel:{ title:"The Ration Satchel", concept:"A dictionary filled by a loop with a test (Unit 5)", reads:["satchel"], inputs:[],
+  story:"The quartermaster will pack you a satchel from the harbor crates: one third of each food. Oil is in the crates too, but it is not food and must stay out. The satchel reads the dictionary named satchel.",
+  goal:"For every food in crates, store one third of it (a whole number) in satchel. Leave oil out.",
+  starter:'# The quartermaster reads the dictionary named satchel.\ncrates = {"figs": 9, "bread": 6, "oil": 3}\nsatchel = {}\nfor item in crates:\n    satchel[item] = crates[item]\nprint(satchel)\n',
+  checks:[RUNS,{label:"satchel is a dictionary with no oil in it",expr:"type(ns.get('satchel')) is dict and 'oil' not in ns.get('satchel') and len(ns.get('satchel')) > 0",fix:"Put the line that fills the satchel under: if item != \"oil\":"},{label:"It holds 3 figs and 2 bread",expr:"ns.get('satchel') == {'figs': 3, 'bread': 2}",fix:"Store crates[item] // 3."},{label:"It works for other crates",expr:"ns.get('satchel') == {'figs': 2, 'bread': 1}",replace:{crates:'{"figs": 6, "bread": 3, "oil": 9}'},fix:"Calculate from crates instead of typing 3 and 2."}],
+  hints:["crates[item] is how much of that item there is. A third of it is crates[item] // 3.","Test the item before storing it: if item != \"oil\":","for item in crates:\n    if item != \"oil\":\n        satchel[item] = crates[item] // 3"],
+  learned:"A loop can visit every key of a dictionary, an if can skip the ones you do not want, and a new dictionary can be built from the rest." },
+ scribe:{ title:"The Scribe's Tally", concept:"Arithmetic and an f-string (Unit 1)", reads:["sound","report"], inputs:[],
+  story:"The grove's scribe counted 18 oil jars for the Lyceum. Five are cracked. Her master wants a large number in the ledger, and it would be easy to write 18. She asks you to help her write what is true.",
+  goal:"Set sound to the jars that are not cracked, and set report to a sentence such as: 13 sound jars",
+  starter:'# The ledger reads sound and report.\ncounted = 18\ncracked = 5\nsound = counted\nreport = "18 sound jars"\nprint(report)\n',
+  checks:[RUNS,{label:"sound is 13",expr:"ns.get('sound') == 13",fix:"Subtract the cracked jars from the counted jars."},{label:"report says: 13 sound jars",expr:"ns.get('report') == '13 sound jars'",fix:"Use an f-string so the number comes from sound."},{label:"It stays true when the numbers change",expr:"ns.get('sound') == 16 and ns.get('report') == '16 sound jars'",replace:{counted:"20",cracked:"4"},fix:"Build report from the variable, with f and curly brackets."}],
+  hints:["sound = counted - cracked","An f-string starts with the letter f before the quotation mark.","report = f\"{sound} sound jars\""],
+  learned:"A calculated value and an f-string keep a report honest: when the facts change, the sentence changes with them." },
+ welcome:{ title:"The Newcomer's Welcome", concept:"A function with if / else and an f-string (Unit 2)", reads:[], inputs:[], calls:[["greeting",["Ione",9]],["greeting",["Theo",19]]],
+  story:"Travelers from other cities reach the Agora at every hour, and the lamplighter wants each one greeted by name. The gate calls your function greeting(name, hour) for every arrival.",
+  goal:"Return \"Good morning, NAME\" when hour is before 12, and \"Good evening, NAME\" otherwise, using the traveler's own name.",
+  starter:'# The gate calls this function for every traveler.\ndef greeting(name, hour):\n    return "Good morning, stranger"\n\nprint(greeting("Ione", 9))\n',
+  checks:[RUNS,{label:"It returns text",expr:"type(call('greeting', 'Ione', 9)) is str",fix:"Keep the word return in front of the greeting."},{label:"In the morning it greets Ione by name",expr:"call('greeting', 'Ione', 9) == 'Good morning, Ione'",fix:"Use an f-string with {name}."},{label:"In the evening it says so, to anyone",expr:"call('greeting', 'Theo', 19) == 'Good evening, Theo' and call('greeting', 'Lyra', 12) == 'Good evening, Lyra' and call('greeting', 'Kyra', 0) == 'Good morning, Kyra'",fix:"Test the hour: if hour < 12: return one greeting, else: return the other."}],
+  hints:["return f\"Good morning, {name}\" uses the traveler's name.","Choose with if hour < 12: and else:","def greeting(name, hour):\n    if hour < 12:\n        return f\"Good morning, {name}\"\n    else:\n        return f\"Good evening, {name}\""],
+  learned:"A function can take two arguments, decide with if / else, and return a sentence made for the person it was called for." },
+ watchlog:{ title:"The Watchman's Log", concept:"strip() and a test inside a loop (Units 3 and 4)", reads:["log"], inputs:[],
+  story:"The old watchman has kept the observatory's night log for forty years, and his hand now shakes. His lines have stray spaces, and some are empty. He asks you to copy it fair, patiently, one line at a time, so the next watch can read it.",
+  goal:"Put every line into log with the spaces removed from both ends. Leave out lines that are empty.",
+  starter:'# The next watch reads the list named log.\nraw = ["  dusk: lamps lit ", "", "midnight: all quiet  ", "   ", "dawn: gate opened"]\nlog = []\nfor line in raw:\n    log.append(line)\nprint(log)\n',
+  checks:[RUNS,{label:"No line in log begins or ends with a space",expr:"type(ns.get('log')) is list and len(ns.get('log')) > 0 and all(type(x) is str and x == x.strip() for x in ns.get('log'))",fix:"Use line.strip() before appending."},{label:"The three real lines are kept, in order",expr:"ns.get('log') == ['dusk: lamps lit', 'midnight: all quiet', 'dawn: gate opened']",fix:"After stripping, append only if the line is not empty: if clean != \"\":"},{label:"It works for another night's log",expr:"ns.get('log') == ['rain', 'clear']",replace:{raw:'["", " rain", "clear  ", " "]'},fix:"Test each line instead of typing the answer."}],
+  hints:["clean = line.strip() removes spaces from both ends.","An empty line is two quotation marks with nothing between them: \"\"","for line in raw:\n    clean = line.strip()\n    if clean != \"\":\n        log.append(clean)"],
+  learned:"Cleaning data is patient work: take one line, tidy it, decide whether to keep it, and move to the next." },
+ catchshare:{ title:"The Common Catch", concept:"Reading and writing a dictionary with a test (Unit 5)", reads:["gifts"], inputs:[],
+  story:"The boats are in. Kleon had a good day; Myrto and Timon did not. The harbor keeps a common store so that no household goes without: anyone with fewer than 3 fish is given enough to make 3. The fishwife asks you to work out the gifts.",
+  goal:"For each name, set gifts to the number of fish needed to reach 3. Anyone who already has 3 or more is given 0.",
+  starter:'# The fishwife reads the dictionary named gifts.\ncatch = {"Kleon": 5, "Myrto": 1, "Timon": 2}\ngifts = {}\nfor name in catch:\n    gifts[name] = 0\nprint(gifts)\n',
+  checks:[RUNS,{label:"gifts has an entry for every name",expr:"type(ns.get('gifts')) is dict and set(ns.get('gifts')) == {'Kleon', 'Myrto', 'Timon'}",fix:"Keep the loop: it makes one entry for each name."},{label:"Myrto is given 2, Timon 1, and Kleon 0",expr:"ns.get('gifts') == {'Kleon': 0, 'Myrto': 2, 'Timon': 1}",fix:"If catch[name] is less than 3, the gift is 3 - catch[name]."},{label:"It works for tomorrow's catch",expr:"ns.get('gifts') == {'Kleon': 3, 'Myrto': 0, 'Timon': 0}",replace:{catch:'{"Kleon": 0, "Myrto": 3, "Timon": 8}'},fix:"Calculate from catch instead of typing 2 and 1."}],
+  hints:["catch[name] is how many fish that person caught.","Test it: if catch[name] < 3:","for name in catch:\n    if catch[name] < 3:\n        gifts[name] = 3 - catch[name]\n    else:\n        gifts[name] = 0"],
+  learned:"A dictionary can be read by key, tested, and used to build a second dictionary that answers a real question: who needs what." },
+ owl:{ title:"The Owl's Rule", concept:"A function with if, elif, and else that you design (Unit 2)", reads:[], inputs:[], calls:OWL_CALLS,
+  story:"A small owl has been sleeping in the Great Olive since the Codex was taken. It will keep you company if you give it a rule to live by. Many times a second it will ask your function what to do, telling it your hearts, whether something hidden is near, and whether a foe is near. The rule is yours to design.",
+  goal:"Return one of four words: \"warn\" (it marks a foe), \"fig\" (it brings you a fig to eat), \"hoot\" (it points to something hidden), or \"rest\". Your rule must use all of the first three somewhere, and rest when all is well.",
+  starter:'# The owl calls this function to decide what to do.\n# hp is your hearts. secret_near and foe_near are True or False.\ndef choose_action(hp, secret_near, foe_near):\n    return "rest"\n\nprint(choose_action(2, False, True))\n',
+  checks:[RUNS,{label:"It always answers with one of the four words",expr:"all(call('choose_action', h, s, f) in ('warn', 'fig', 'hoot', 'rest') for h in range(1, 11) for s in (True, False) for f in (True, False))",fix:"Every path through the function must return warn, fig, hoot, or rest, spelled exactly."},{label:"It rests when hearts are full and nothing is near",expr:"all(call('choose_action', h, False, False) == 'rest' for h in (6, 8, 10))",fix:"Make rest the else at the end."},{label:"Somewhere it warns, somewhere it brings a fig, somewhere it hoots",expr:"{'warn', 'fig', 'hoot'} <= {call('choose_action', h, s, f) for h in range(1, 11) for s in (True, False) for f in (True, False)}",fix:"Add if and elif branches that return the other three words."}],
+  hints:["foe_near and secret_near are already True or False, so you can write: if foe_near:","Low hearts can be tested with: elif hp <= 2:","def choose_action(hp, secret_near, foe_near):\n    if foe_near:\n        return \"warn\"\n    elif hp <= 2:\n        return \"fig\"\n    elif secret_near:\n        return \"hoot\"\n    else:\n        return \"rest\""],
+  learned:"You wrote the rule another creature lives by. The order of if and elif is a decision: whichever test comes first wins when two are true." },
+ m_pride:{ title:"A True Measure", concept:"Scholar Assist: Unit 1 review", reads:["nights","left"], inputs:["14"],
+  story:"Pride will not be measured. Answer it with a true measure instead. The Lyceum has jars of oil, and each night's reading burns 3. The gauge supplies the number of jars when your program calls input().",
+  goal:"Read the jars with input(). Set nights to the number of full nights of reading, and left to the jars left over.",
+  starter:'# The gauge answers input() with the number of jars.\njars = input()\nnights = 0\nleft = 0\nprint(nights, left)\n',
+  checks:[RUNS,{label:"The program reads the gauge with input()",expr:"asked >= 1",fix:"Keep input() in the program."},{label:"With 14 jars: 4 nights and 2 left",expr:"ns.get('nights') == 4 and ns.get('left') == 2",fix:"Convert with int(input()). Then use // 3 for nights and % 3 for what is left."},{label:"With 20 jars: 6 nights and 2 left",expr:"ns.get('nights') == 6 and ns.get('left') == 2",inputs:["20"],fix:"Calculate from jars instead of typing the answers."}],
+  hints:["input() gives text. Wrap it: jars = int(input())","Whole-number division is //. The remainder is %.","jars = int(input())\nnights = jars // 3\nleft = jars % 3"],
+  learned:"int(input()) turns what is typed into a number, // counts whole groups, and % gives what is left over." },
+ m_envy:{ title:"An Answer of Your Own", concept:"Scholar Assist: Unit 2 review", reads:[], inputs:[], calls:[["respond",[5,2]],["respond",[2,5]],["respond",[4,4]]],
+  story:"Envy counts what others hold. Answer it with a rule for what to do instead. The Stoa calls your function respond(mine, theirs).",
+  goal:"Return \"share\" when mine is greater than theirs, \"give thanks\" when mine is less, and \"rejoice\" when they are equal.",
+  starter:'# The Stoa calls this function.\ndef respond(mine, theirs):\n    return "count"\n\nprint(respond(5, 2))\n',
+  checks:[RUNS,{label:"With more than a neighbor: share",expr:"call('respond', 5, 2) == 'share'",fix:"if mine > theirs: return \"share\""},{label:"With less than a neighbor: give thanks",expr:"call('respond', 2, 5) == 'give thanks'",fix:"elif mine < theirs: return \"give thanks\""},{label:"With the same: rejoice, for any numbers",expr:"call('respond', 4, 4) == 'rejoice' and call('respond', 0, 0) == 'rejoice' and call('respond', 9, 1) == 'share' and call('respond', 1, 9) == 'give thanks'",fix:"Let else: return \"rejoice\"."}],
+  hints:["Three outcomes need if, elif, and else.","Compare with > and <. Whatever is left is equal.","def respond(mine, theirs):\n    if mine > theirs:\n        return \"share\"\n    elif mine < theirs:\n        return \"give thanks\"\n    else:\n        return \"rejoice\""],
+  learned:"if, elif, and else choose exactly one of several outcomes, and return hands that choice back to whoever asked." },
+ m_sloth:{ title:"The Kept Days", concept:"Scholar Assist: Unit 3 review", reads:["kept"], inputs:[],
+  story:"Sloth lets the days slide by uncounted. Answer it by counting the days that were kept. A day is kept when it holds at least 20 minutes of practice.",
+  goal:"Count the days with at least 20 minutes, in the variable kept.",
+  starter:'# The clock reads the variable named kept.\nminutes = [25, 10, 20, 0, 45, 15]\nkept = 0\nfor day in minutes:\n    kept = day\nprint(kept)\n',
+  checks:[RUNS,{label:"kept is a whole number",expr:"type(ns.get('kept')) is int",fix:"Keep kept = 0 before the loop."},{label:"Three days were kept",expr:"ns.get('kept') == 3",fix:"Inside the loop: if day >= 20: add 1 to kept."},{label:"It works for another week",expr:"ns.get('kept') == 2",replace:{minutes:"[20, 19, 60]"},fix:"Test each day instead of typing 3."}],
+  hints:["Use an if inside the loop.","Add 1 to the counter only when the test is True.","for day in minutes:\n    if day >= 20:\n        kept = kept + 1"],
+  learned:"A loop with an if inside counts only the items that pass a test." },
+ m_greed:{ title:"Enough for Everyone", concept:"Scholar Assist: Units 4 to 6 review", reads:[], inputs:[], calls:[["enough",[{"bread":12,"figs":9},3]],["enough",[{"bread":2,"figs":9},3]]],
+  story:"Greed keeps more than it can use. Answer it by asking whether there is enough for everyone. The Treasury calls your function enough(store, people) with a dictionary of food.",
+  goal:"Return True if every item in store has at least one for each person, and False if any item falls short.",
+  starter:'# The Treasury calls this function.\ndef enough(store, people):\n    return True\n\nprint(enough({"bread": 12, "figs": 9}, 3))\n',
+  checks:[RUNS,{label:"It returns True or False",expr:"type(call('enough', {'bread': 12}, 3)) is bool",fix:"Return True or False, with a capital letter and no quotation marks."},{label:"12 bread and 9 figs are enough for 3",expr:"call('enough', {'bread': 12, 'figs': 9}, 3) is True",fix:"Return True only after the loop has checked every item."},{label:"2 bread is not enough for 3, whatever else there is",expr:"call('enough', {'bread': 2, 'figs': 9}, 3) is False and call('enough', {'figs': 9, 'bread': 2}, 3) is False and call('enough', {'bread': 12, 'figs': 2}, 3) is False and call('enough', {}, 5) is True",fix:"Inside the loop: if store[item] < people: return False."}],
+  hints:["Loop over the dictionary: for item in store:","store[item] is how much there is. Compare it with people.","def enough(store, people):\n    for item in store:\n        if store[item] < people:\n            return False\n    return True"],
+  learned:"A function can loop over a dictionary and return early: False the moment one item falls short, True only if none did." } });
+
+const SIDE=[ {n:"S.0",id:"kindle",place:"The Great Olive"},{n:"S.1",id:"pulse",place:"The Agora of Lamps"},{n:"S.2",id:"chime",place:"The Observatory of Habits"},{n:"S.3",id:"satchel",place:"The Harbor of Service"},
+  {n:"S.4",id:"scribe",place:"The Walled Grove"},{n:"S.5",id:"welcome",place:"The Agora of Lamps"},{n:"S.6",id:"watchlog",place:"The Observatory of Habits"},{n:"S.7",id:"catchshare",place:"The Harbor of Service"},{n:"S.8",id:"owl",place:"The Great Olive"} ];
+const SIDE_BY={}; SIDE.forEach(q=>{ SIDE_BY[q.id]=q; });
+const ASK={ scribe:["SCRIBE: I counted eighteen jars, and five are cracked. The steward would be pleased with eighteen in the ledger. I would sooner write what is true. Will you help me with the sum? (Press E again.)","SCRIBE: Thirteen sound jars, written plainly. The steward frowned, and then he thanked me. The potter is mending the rest."],
+  welcome:["LAMPLIGHTER: Travelers come through this gate from every city, at every hour, and nobody greets them. I would have each one welcomed by name. Will you write the greeting? (Press E again.)","LAMPLIGHTER: Did you hear it? Good evening, Theo. He stopped in the gate and smiled. Strangers are staying for supper now."],
+  watchlog:["WATCHMAN: Forty years I have kept the night log, and my hand shakes now. Stray marks, empty lines. The next watch cannot read it. Would you copy it fair, one line at a time? (Press E again.)","WATCHMAN: Every line clean, and none lost. That is patient work, and the next watch will bless you for it. I can rest easier."],
+  catchshare:["FISHWIFE: Kleon's nets were full. Myrto and Timon caught almost nothing. We keep a common store so no house goes without: three fish at least for each. Will you work out who is given what? (Press E again.)","FISHWIFE: Two for Myrto, one for Timon, and Kleon gave the first of them himself. Nobody goes hungry on this quay tonight."] };
+const sideBuild=buildRoom;
+buildRoom=function(id,F){ const r=sideBuild(id,F), so=S&&S.solved?S.solved:{};
+  const npc=(x,y,dev)=>r.add(ent("npc",x,y,{ask:dev,text:ASK[dev][so[dev]?1:0]}));
+  if(id==="tree"){ r.rect(8,42,6,1,"="); r.rect(13,40,6,1,"="); r.rect(9,38,5,1,"=");                         /* wider bark ledges */
+    r.add(ent("terminal",14,55,{dev:"kindle"})); r.add(ent("owl",24,55,{}));
+    r.add(ent("sign",21,55,{text:so.owl?"The owl's perch. Press E at the owl to change its rule.":"A small owl sleeps on this root. It would keep you company if it had a rule to live by: a function with if, elif, and else. Come back when you have met functions (Unit 2), or try now."})); }
+  if(id==="garden") npc(101,26,"scribe");
+  if(id==="village"){ r.add(ent("terminal",40,37,{dev:"pulse"})); npc(36,37,"welcome"); }
+  if(id==="workshop"){ r.add(ent("terminal",57,29,{dev:"chime"})); npc(31,29,"watchlog"); }
+  if(id==="harbor"){ r.add(ent("terminal",57,29,{dev:"satchel"})); npc(30,29,"catchshare"); }
+  for(const f of FRAGS) if(f[1]===id&&!(S&&S.x&&S.x.frags[f[0]])) r.add(ent("frag",f[2],f[3],{id:f[0],hidden:!!f[4]}));
+  if(S&&S.x&&S.x.assist){ if(id==="tree") r.rect(26,44,6,1,"="); if(id==="garden"){ r.rect(23,34,3,1,"="); r.rect(45,20,6,1,"="); r.rect(95,27,6,1,"="); } if(id==="harbor") r.rect(78,30,13,1,"="); }
+  return r; };
+
+const sideApply=applyDevice;
+applyDevice=function(dev,vals,all,e,r){ const x=X(), v=k=>vals[k], calls=r.calls||[];
+  if(dev==="kindle"){ const L=v("lantern"); e.after=()=>{ if(all){ Sound.fx("win"); Parts.burst(14*T+8,53*T,30,["#ffe27a","#fff","#ff9a3a"],2.2,44); say("lantern = \"lit\": the courtyard lantern catches, and the roots of the Great Olive glow. Now climb the vine: stand on it and hold Up."); } else say("The lantern stays dark. It is waiting for the word lit."); }; return "The lantern reads lantern = "+(L&&L.v!=null?JSON.stringify(L.v):"nothing")+"."; }
+  if(dev==="pulse"){ const R=v("radius"), St=v("stun"), ok=R&&R.t==="int"&&St&&St.t==="int"&&R.v>=1&&St.v>=1; if(ok&&all){ x.pulse={r:clampN(R.v,1,5),s:clampN(St.v,1,3)}; e.after=()=>{ Sound.fx("win"); say("NEW ABILITY: LANTERN PULSE. Press F. It holds foes within "+x.pulse.r+" tiles for "+x.pulse.s+" seconds and shows what is hidden nearby. Your program set those numbers."); }; }
+    else e.after=()=>say(ok?"The lamp maker tries it: the numbers work for this much oil, but not for another. Calculate them from oil.":"The lamp maker shakes her head. A pulse with radius "+(R&&R.v!=null?R.v:"nothing")+" and stun "+(St&&St.v!=null?St.v:"nothing")+" will not hold anything."); return "The lantern would pulse "+(R&&R.v!=null?R.v:"?")+" tiles and hold foes for "+(St&&St.v!=null?St.v:"?")+" seconds."; }
+  if(dev==="chime"){ const N=v("steps"), ok=N&&N.t==="int"; if(ok&&all){ x.chime=clampN(N.v,1,4); e.after=()=>{ Sound.fx("bell"); say("NEW ABILITY: CHIME STEP. Your Wind Step now rings "+N.v+" times and wards you from harm a little longer. (Wind Step itself is earned at the shrine in the Walled Grove.)"); }; }
+    else e.after=()=>say(ok?"The chime rings "+N.v+" time"+(N.v===1?"":"s")+" where the founder counted 3. The count is off.":"The chime cannot ring: steps is not a whole number."); return "The chime would ring "+(ok?N.v:"?")+" time"+(ok&&N.v===1?"":"s")+"."; }
+  if(dev==="satchel"){ const D=v("satchel"), ok=D&&D.t==="dict"; if(ok&&all){ x.satchel=3; x.rations=rationCap(); e.after=()=>{ Sound.fx("pickup"); say("NEW ITEM: RATION SATCHEL. Press H to eat a ration and restore one heart. It holds "+rationCap()+", and it is refilled at every brazier."); }; }
+    else e.after=()=>say(ok&&("oil" in D.v)?"The quartermaster lifts out a jar of lamp oil and raises an eyebrow. Oil is not food.":"The quartermaster weighs the satchel and hands it back. The portions are not a third of each food."); return "The satchel would hold "+(ok?Object.keys(D.v).map(k=>k+": "+D.v[k]).join(", ")||"nothing":"nothing")+"."; }
+  if(ASK[dev]){ const shown={scribe:()=>{ const a=v("report"); return "The ledger would read: "+(a&&a.v!=null?a.v:"nothing")+"."; }, welcome:()=>"The gate would say: "+calls.map(k=>k.v==null?k.t:k.v).join(" / ")+".", watchlog:()=>{ const a=v("log"); return "The fair copy has "+(a&&a.t==="list"?a.v.length:"no")+" lines."; }, catchshare:()=>{ const a=v("gifts"); return "The gifts would be "+(a&&a.t==="dict"?Object.keys(a.v).map(k=>k+": "+a.v[k]).join(", "):"nothing")+"."; }}[dev]();
+    e.after=()=>{ const n=ROOM.ents.find(q=>q.ask===dev); if(all){ if(n) n.text=ASK[dev][1]; Sound.fx("win"); Parts.burst((n?n.x:P.x)+8,(n?n.y:P.y),26,["#ffe27a","#fff","#93d06e"],2,40); say({scribe:"The true number goes into the ledger. Across the grove the potter sets the cracked jars on his bench to mend.",welcome:"The gate greets each traveler by name. Lamps are being hung along the street for the newcomers.",watchlog:"The log is copied fair. The watchman hangs it by the door for the next watch.",catchshare:"The common store is opened. Baskets go to Myrto's door and Timon's."}[dev]); } else say("That is not right yet. Read the check that did not pass, and try again."); }; return shown; }
+  if(dev==="owl"){ const tab=calls.map(k=>k.t==="str"?({warn:"w",fig:"f",hoot:"h",rest:"r"}[k.v]||"?"):"?").join(""); if(all&&/^[wfhr]{40}$/.test(tab)){ x.owl=tab; e.after=()=>{ Sound.fx("win"); say("The owl opens one eye, considers your rule, and settles on your shoulder. It will follow it faithfully. Change the rule at this perch whenever you like."); }; } else e.after=()=>say("The owl blinks and goes back to sleep. The rule is not one it can live by yet."); return "With 2 hearts and a foe near, the owl would: "+(calls[5]&&calls[5].v!=null?calls[5].v:"do nothing")+"."; }
+  if(dev.slice(0,2)==="m_"){ const kind=dev.slice(2), d=ROOM.ents.find(q=>q.k==="dragon"); e.after=()=>{ if(all&&d&&d.st!=="defeat"){ x.assisted[kind]=true; d.phase=2; d.hp=0; d.st="defeat"; d.t=0; ROOM.shots=[]; Sound.fx("roar"); say("Your answer is true, and the dragon has no reply to it."); } else if(!all) say("The dragon waits. Read the check that did not pass."); }; return all?"Every check passed.":"Not every check has passed yet."; }
+  return sideApply(dev,vals,all,e,r); };
+
+/* talking to townspeople, the owl, and (with Scholar Assist) answering a dragon in Python alone */
+const sideInteract=interact;
+interact=function(){ if(G.dialog) return sideInteract(); const e=nearest(), d=ROOM.ents.find(q=>q.k==="dragon");
+  if(e&&e.k==="npc"&&e.ask&&!S.solved[e.ask]){ if(!e.asked){ e.asked=true; showDialog(e.text,e); return; } openEditor(e.ask); return; }
+  if(e&&e.k==="owl"){ openEditor("owl"); return; }
+  if(X().assist&&d&&d.st!=="defeat"&&e){ if(e.k==="bell"&&d.phase===1&&!d.ring){ openEditor("bell",{inputs:[String(d.strength)]}); return; }
+    if((e.k==="bell"&&d.phase===2)||(e.k==="terminal"&&e.anvil&&S.solved[e.dev])){ openEditor("m_"+d.kind); return; } }
+  sideInteract(); };
+const sideNearest=nearest;
+nearest=function(){ const b=sideNearest(); let best=b, bd=b?Math.abs(cxOf(P)-(b.x+8)):1e9; for(const e of ROOM.ents){ if(e.k!=="owl") continue; const dx=Math.abs(cxOf(P)-(e.x+8)), dy=Math.abs((P.y+P.h)-(e.y+16)); if(dx<16&&dy<20&&dx<bd){ best=e; bd=dx; } } return best; };
+const sideInitDragon=initDragon;
+initDragon=function(b){ sideInitDragon(b); if(X().assist) b.bellReady=true; };
+
+/* Play systems (December 2026): Scholar Assist, feedback (sparks, numbers, dust, sound on by default), the Codex Lens,
+   the three programmed abilities in use, the owl, fragments and gear, the Scholar's sheet, and touch controls. */
+Object.assign(KEYMAP,{ q:"lens", f:"pulse", h:"ration", i:"sheet" });
+const floatUp=(x,y,text,col)=>{ (G.floats=G.floats||[]).push({x,y,text,col,t:0}); };
+const RANKS=[[0,"Novice"],[4,"Reader"],[8,"Scribe"],[13,"Scholar"],[20,"Master of Scrolls"],[27,"Keeper of the Codex"]];
+const masteryRank=()=>{ const n=QUESTS.filter(questDone).length; let r=RANKS[0][1]; for(const [k,name] of RANKS) if(n>=k) r=name; return r; };
+
+/* ---------- Scholar Assist ---------- */
+function syncButtons(){ const a=$("assist-btn"); if(a&&S){ a.textContent="Scholar Assist: "+(X().assist?"on":"off"); if(a.setAttribute) a.setAttribute("aria-pressed",String(!!X().assist)); } }
+function setAssist(on){ if(!S) return; X().assist=!!on; save(); syncButtons();
+  if(G.mode==="play"&&ROOM&&!G.cut&&!G.editing){ enterRoom(ROOM.id,Math.floor(P.x/T),Math.floor((P.y+P.h)/T)-2); G.banner=0; }
+  say(on?"Scholar Assist is on. Foes cannot harm you, the widest gaps are bridged, and each dragon can be answered in Python at its bell or terminal. Quests and pages count as usual.":"Scholar Assist is off."); }
+const playHurt=hurtPlayer;
+hurtPlayer=function(d,dir,o){ o=o||{}; const x=X(); if(x.assist){ if(!o.hazard) return false; S.hp+=d; }
+  const hp0=S.hp, res=playHurt(d,dir,o), lost=hp0-S.hp;
+  if(res===true&&lost>0&&!x.assist){ floatUp(cxOf(P),P.y-4,"-"+lost,"#ff8a7a"); if(hasGear("cloak")) P.inv+=30; }
+  if(res==="blocked"&&hasGear("buckler")) P.vx=0; return res; };
+const playRespawn=respawn;
+respawn=function(){ if(ROOM.ents.some(e=>e.k==="dragon")) G.bossFalls=(G.bossFalls||0)+1; playRespawn(); X().rations=rationCap();
+  if(G.bossFalls>=2&&!X().assist&&!G.assistTold){ G.assistTold=true; showDialog("MENTOR'S NOTE: That dragon has sent you back twice. There is no shame in another road. The Scholar Assist button above the game lets you answer each dragon in Python alone. You may turn it on or off at any time."); } };
+
+/* ---------- feedback ---------- */
+const playHitFoe=hitFoe;
+hitFoe=function(e){ const hp0=e.hp; playHitFoe(e); if(e.hp<hp0){ const hb=e.k==="dragon"?dragonHead(e):e; floatUp(cxOf(hb),hb.y-6,"-"+(hp0-e.hp),"#fff7c0"); for(let i=0;i<6;i++){ const a=i*1.047; Parts.add(cxOf(hb),hb.y+6,Math.cos(a)*2.6,Math.sin(a)*2.6,9,"#fff",2,0); } } };
+const playTouch=touchThings;
+touchThings=function(){ const hp0=S.hp, cp0=S.cp.room+"/"+S.cp.id; playTouch(); if(S.cp.room+"/"+S.cp.id!==cp0) X().rations=rationCap(); else if(S.hp>hp0) floatUp(cxOf(P),P.y-4,"+"+(S.hp-hp0),"#93f0a0");
+  for(const e of ROOM.ents){ if(e.k!=="frag"||e.hidden||!overlap(P,e)) continue; e.gone=true; X().frags[e.id]=1; save(); const f=FRAGS.find(q=>q[0]===e.id), n=fragCount(f[1]), g=GEAR.find(q=>q.room===f[1]); Sound.fx("win"); Parts.burst(e.x+8,e.y+8,22,["#ffe27a","#fff","#9fe8ff"],2,36);
+    showDialog("CODEX FRAGMENT: "+n+" of 3 in "+ROOM.name+"."+(n===3?" The three join into an Insight Scroll, and with it comes the "+g.name.toUpperCase()+". "+g.does:" Find all three here to earn the "+g.name+".")); if(n===3) X().rations=rationCap(); }
+  ROOM.ents=ROOM.ents.filter(e=>!e.gone); };
+document.addEventListener("DOMContentLoaded",()=>{ const auto=ev=>{ if(G.fxAuto) return; const t=ev.target; if(t&&(t.id==="sfx-toggle"||t.id==="music")){ G.fxAuto=true; return; } G.fxAuto=true; if(!Kenney.enabled){ Kenney.enabled=true; Sound.unlockEffects(); const b=$("sfx-toggle"); b.textContent="Effects: on"; b.setAttribute("aria-pressed","true"); } };
+  window.addEventListener("keydown",auto,true); window.addEventListener("pointerdown",auto,true); });
+
+/* ---------- abilities the player programmed ---------- */
+function doPulse(){ const x=X().pulse; if(!x){ say("You have no Lantern Pulse yet. The lamp maker's station in the Agora of Lamps can fit one (side quest S.1)."); return; } if(G.pulseCd>0) return;
+  G.pulseCd=Math.round(360*(hasGear("charm")?.67:1)); G.pulseFx={x:cxOf(P),y:P.y+10,t:0,max:x.r*T}; Sound.fx("bell"); let held=0, found=0;
+  for(const e of ROOM.ents){ const d=Math.hypot(cxOf(e)-cxOf(P),(e.y+e.h/2)-(P.y+10)); if(d>x.r*T+8) continue;
+    if(e.k==="frag"&&e.hidden){ e.hidden=false; found++; Parts.burst(e.x+8,e.y+8,18,["#9fe8ff","#fff"],1.8,30); }
+    if(e.foe&&!e.dead&&e.k!=="dragon"){ held++; e.stagger=x.s*60; e.vx=0; if(e.k==="beetle"){ e.st="stun"; e.t=120-x.s*60; } else if(e.k==="moth"){ e.st="daze"; e.t=100-x.s*60; } else if(e.k==="spitter"){ e.st="idle"; e.cd=x.s*60; } else { e.st="rest"; e.t=38-x.s*60; } } }
+  G.stats.pulses=(G.stats.pulses||0)+1; say("Lantern Pulse: radius = "+x.r+", stun = "+x.s+"."+(held?" "+held+" foe"+(held===1?" is":"s are")+" held.":"")+(found?" Something hidden shows itself.":"")); }
+function eatRation(){ const x=X(); if(!x.satchel){ say("You have no Ration Satchel yet. The quartermaster in the Harbor of Service packs one (side quest S.3)."); return; }
+  if(S.hp>=S.maxHp){ say("Your hearts are full. Keep the ration."); return; } if(x.rations<=0){ say("The satchel is empty. It is refilled at every brazier."); return; }
+  x.rations--; S.hp++; save(); Sound.fx("pickup"); floatUp(cxOf(P),P.y-4,"+1","#93f0a0"); say("You eat a ration. "+x.rations+" left."); }
+function owlStep(){ const tab=X().owl; if(!tab){ G.owl=null; return; } const o=G.owl||(G.owl={x:P.x,y:P.y-14,act:"r",fig:0,room:""}); if(o.room!==ROOM.id){ o.room=ROOM.id; o.x=P.x; o.y=P.y-14; }
+  o.x+=((P.x-P.face*9)-o.x)*.08; o.y+=((P.y-13+Math.sin(G.t/14)*2)-o.y)*.08; if(o.fig>0) o.fig--; if(G.t%15) return;
+  const near=(e,r)=>Math.hypot(cxOf(e)-cxOf(P),(e.y+e.h/2)-(P.y+10))<r*T; o.foe=ROOM.ents.find(e=>e.foe&&!e.dead&&near(e,e.k==="dragon"?12:6))||null; o.secret=ROOM.ents.find(e=>e.k==="frag"&&near(e,9))||null;
+  o.act=tab[(clampN(S.hp,1,10)-1)*4+(o.secret?2:0)+(o.foe?1:0)];
+  if(o.act==="f"&&o.fig<=0&&S.hp<S.maxHp){ o.fig=1200; ROOM.add({k:"heart",x:P.x-3,y:P.y+2,w:16,h:16}); Sound.fx("pickup"); say("Your rule said \"fig\": the owl drops a fig into your hand."); G.stats.figs=(G.stats.figs||0)+1; }
+  if(o.act==="w"&&o.foe&&o.warned!==o.foe){ o.warned=o.foe; Sound.fx("clang"); } }
+
+const playStep=step;
+step=function(){ const on=G.mode==="play"&&!G.editing&&!G.cut&&S&&ROOM&&!G.dialog;
+  if(on){ if(In.p.sheet){ In.clear(); openSheet(); return; } if(In.p.lens){ G.lens=!G.lens; say(G.lens?"Codex Lens on. The world shows the Python it runs on. Press Q to close it.":"Codex Lens off."); } if(In.p.pulse) doPulse(); if(In.p.ration) eatRation(); }
+  const dash0=P.dashT, g0=P.onGround, vy0=P.vy; playStep(); if(G.mode!=="play"||!S||!ROOM||G.editing||G.cut) return;
+  if(G.pulseCd>0) G.pulseCd--; if(G.pulseFx&&++G.pulseFx.t>26) G.pulseFx=null;
+  if(G.floats){ for(const f of G.floats){ f.t++; f.y-=.45; } G.floats=G.floats.filter(f=>f.t<46); }
+  if(P.dashT>dash0&&X().chime){ P.inv=Math.max(P.inv,PHYS.dashT+X().chime*10); G.chimeFx=18; Sound.fx("pickup"); G.stats.chimes=(G.stats.chimes||0)+1; } if(G.chimeFx>0) G.chimeFx--;
+  if(P.onGround&&Math.abs(P.vx)>1.7&&G.t%7===0) Parts.add(cxOf(P)-P.face*4,P.y+P.h-1,-P.face*.3,-.25,14,"#d8d0b8",1,.01);
+  if(P.onGround&&!g0&&vy0>2.6) for(let i=0;i<8;i++) Parts.add(cxOf(P),P.y+P.h-1,(i<4?-1:1)*(.5+Math.random()*1.4),-.2-Math.random()*.5,16,"#e8e0c8",i%3?1:2,.03);
+  owlStep(); };
+
+/* ---------- world layer: fragments, the owl, the pulse, side-quest scenery, floating numbers, and the Codex Lens ---------- */
+function lensLines(e){ if(e.k==="crawler") return ['state = "'+(e.st||"walk")+'"',e.st==="wind"?"lunge()   # next":e.st==="rest"?"# resting: strike":""];
+  if(e.k==="beetle") return [e.st==="stun"?'state = "stun"   # strike':"if hit_from_front: clang()",'state = "'+(e.st||"walk")+'"'];
+  if(e.k==="spitter") return ['state = "'+(e.st||"idle")+'"',"cooldown = "+Math.max(0,e.cd|0)];
+  if(e.k==="moth") return ['state = "'+(e.st||"hover")+'"',e.st==="wind"?"dive()   # next":""];
+  if(e.k==="dragon") return e.kind==="envy"?['aura = "'+e.aura+'"','need = "'+NEED[e.aura]+'"','state = "'+e.st+'"']:["phase = "+e.phase,e.phase===1&&e.kind==="pride"?"shield = "+e.strength:"hp = "+e.hp,'state = "'+e.st+'"'+(e.st==="winded"||e.st==="stun"?"   # strike":"")];
+  if(e.k==="door"&&e.need) return ["pages = "+pages(),"if pages >= "+e.need+": open()"];
+  if(e.k==="lift"&&!e.boat&&!e.gear) return ["rise = "+e.rise];
+  if(e.k==="lantern") return ["checkpoint = "+(S.cp.room===ROOM.id&&S.cp.id===e.id?"True":"False")];
+  return null; }
+const playForeground=drawForeground;
+drawForeground=function(c,r,ox,oy,t,F){ playForeground(c,r,ox,oy,t,F); if(!S) return;
+  for(const e of r.ents){ const x=Math.round(e.x-ox), y=Math.round(e.y-oy); if(x<-40||x>W+40) continue;
+    if(e.k==="frag"&&!e.hidden){ const b=Math.round(Math.sin(t/12+e.x)*2); c.globalAlpha=.3+.15*Math.sin(t/9); ell(c,x+8,y+8+b,9,9,"#ffe27a"); c.globalAlpha=1; px(c,x+3,y+2+b,10,12,"#12081c"); px(c,x+4,y+3+b,8,10,"#fff7d0"); px(c,x+4,y+3+b,3,3,"#12081c"); px(c,x+6,y+7+b,4,1,"#8a7a5a"); px(c,x+6,y+9+b,5,1,"#8a7a5a"); px(c,x+9,y+11+b,3,2,"#12081c"); }
+    if(e.k==="frag"&&e.hidden&&G.lens){ text(c,"hidden = True",x+8,y+4,"#7fa8c0","center"); }
+    if(e.k==="owl"&&!X().owl){ px(c,x+2,y+10,12,6,"#5d4027"); ell(c,x+8,y+7,5,5,"#8a6a48"); ell(c,x+8,y+8,3,3,"#d8cdb6"); px(c,x+5,y+5,2,1,"#12081c"); px(c,x+9,y+5,2,1,"#12081c"); text(c,"z",x+14+((t>>4)&1),y-4,"#fff"); }
+    if(e.k==="owl"&&X().owl){ px(c,x+2,y+12,12,4,"#5d4027"); px(c,x+7,y+4,2,8,"#5d4027"); }
+    if(e.k==="npc"&&e.ask&&S.solved[e.ask]){ for(let i=0;i<4;i++){ const lx=x-14+i*12, ly=y-12+((i%2)?2:0); px(c,lx,ly-3,1,3,"#5a3d25"); px(c,lx-2,ly,5,5,"#ffe27a"); px(c,lx-1,ly+1,3,3,"#fff"); c.globalAlpha=.22+.1*Math.sin(t/8+i); ell(c,lx,ly+2,6,6,"#ffe27a"); c.globalAlpha=1; } }
+    if(e.k==="terminal"&&e.dev==="kindle"){ px(c,x+22,y-20,2,36,"#5a4630"); px(c,x+18,y-28,10,9,"#3a3a46"); const lit=!!S.solved.kindle; px(c,x+20,y-26,6,5,lit?"#ffe27a":"#2a2636"); if(lit){ c.globalAlpha=.25+.1*Math.sin(t/9); ell(c,x+23,y-24,16,16,"#ffe27a"); c.globalAlpha=1; } }
+    if(G.lens){ const L=lensLines(e); if(L){ const lines=L.filter(Boolean); c.font=FONT; const w=Math.max(...lines.map(s=>c.measureText(s).width))+6, bx=Math.round(Math.max(2,Math.min(W-w-2,x+e.w/2-w/2))), by=Math.max(2,y-(e.k==="dragon"?4:14)-lines.length*9); px(c,bx,by,w,lines.length*9+3,"rgba(6,20,14,.86)"); px(c,bx,by,1,lines.length*9+3,"#57d98a"); lines.forEach((s,i)=>text(c,s,bx+4,by+2+i*9,"#8ef1ba")); } } }
+  if(G.pulseFx){ const p=G.pulseFx, rr=p.max*Math.min(1,p.t/14); c.globalAlpha=Math.max(0,1-p.t/26); c.strokeStyle="#ffe27a"; c.lineWidth=2; c.beginPath(); c.arc(p.x-ox,p.y-oy,rr,0,6.283); c.stroke(); c.strokeStyle="#fff"; c.lineWidth=1; c.beginPath(); c.arc(p.x-ox,p.y-oy,rr*.8,0,6.283); c.stroke(); c.globalAlpha=1; }
+  if(G.chimeFx>0){ c.globalAlpha=G.chimeFx/18; c.strokeStyle="#9fe8ff"; c.lineWidth=1; c.beginPath(); c.arc(cxOf(P)-ox,P.y+10-oy,18-G.chimeFx/2,0,6.283); c.stroke(); c.globalAlpha=1; }
+  const o=G.owl; if(o&&X().owl){ const x=Math.round(o.x-ox), y=Math.round(o.y-oy), fl=(t>>3)&1; px(c,x-5-fl,y+2,3,4-fl,"#6e4a2c"); px(c,x+6+fl,y+2,3,4-fl,"#6e4a2c"); ell(c,x+2,y+3,4,4,"#8a6a48"); ell(c,x+2,y+4,2,2,"#d8cdb6"); px(c,x,y+1,2,2,"#ffe27a"); px(c,x+3,y+1,2,2,"#ffe27a"); px(c,x,y+2,1,1,"#12081c"); px(c,x+4,y+2,1,1,"#12081c"); px(c,x+2,y+3,1,1,"#e88a3a");
+    if(o.act==="w"&&o.foe){ const fx=Math.round(cxOf(o.foe.k==="dragon"?dragonHead(o.foe):o.foe)-ox), fy=Math.round(o.foe.y-oy)-12; if((t>>2)&1) text(c,"!",fx,fy,"#ff5a3a","center"); }
+    if(o.act==="h"&&o.secret){ const dx=o.secret.x+8-o.x, dy=o.secret.y+8-o.y, d=Math.hypot(dx,dy)||1; for(let i=1;i<=3;i++) px(c,x+2+dx/d*(8+i*5),y+3+dy/d*(8+i*5),2,2,(t>>3)%3===i-1?"#fff":"#9fe8ff"); } }
+  for(const f of G.floats||[]){ c.globalAlpha=Math.max(0,1-f.t/46); text(c,f.text,Math.round(f.x-ox),Math.round(f.y-oy),f.col,"center"); c.globalAlpha=1; } };
+
+/* ---------- HUD additions ---------- */
+const playDraw=draw;
+draw=function(){ playDraw(); if(G.mode!=="play"&&G.mode!=="pause") return; if(!S||!ROOM||G.cut) return; const c=C, x=X(); let hx=6;
+  if(x.pulse){ box(c,hx,31,19,12); text(c,"F",hx+3,33,G.pulseCd>0?"#5a6a7a":"#ffe27a"); if(G.pulseCd>0) px(c,hx+10,40-Math.round(6*(1-G.pulseCd/360)),6,Math.round(6*(1-G.pulseCd/360)),"#5a6a7a"); else px(c,hx+10,34,6,6,"#ffe27a"); hx+=21; }
+  if(x.satchel){ box(c,hx,31,23,12); text(c,"H "+x.rations,hx+3,33,x.rations?"#93f0a0":"#5a6a7a"); hx+=25; }
+  if(x.chime&&S.flags.dash){ box(c,hx,31,13,12); px(c,hx+5,34,3,4,"#9fe8ff"); px(c,hx+4,38,5,1,"#9fe8ff"); px(c,hx+6,39,1,2,"#fff"); hx+=15; }
+  if(G.lens) text(c,"LENS",W-8,30,"#8ef1ba","right"); if(x.assist) text(c,"ASSIST",W-8,40,"#9fe8ff","right"); };
+const playEnter=enterRoom;
+enterRoom=function(id,tx,ty){ playEnter(id,tx,ty); syncButtons(); G.floats=[]; G.pulseFx=null; };
+
+/* ---------- the Scholar's sheet: rank, skill tree, abilities, gear, companion ---------- */
+function sheetHTML(){ const x=X(), done=QUESTS.filter(questDone).length; let h='<p class="ql-who"><strong>'+esc(S.name||"Unnamed scholar")+'</strong> &middot; '+esc(masteryRank())+' &middot; '+done+' of '+QUESTS.length+' quests</p><p class="note">Rank rises only with quests completed. It is not a grade, and nobody else sees it.</p>';
+  h+='<h3>Skill tree</h3><table class="ql"><thead><tr><th>Branch of Python</th><th>Skills learned (lit when the quest is complete)</th></tr></thead><tbody>';
+  for(let u=1;u<=6;u++){ const U=QUEST_UNITS[u]; h+='<tr><td><strong>'+(u===6?"Capstone":"Unit "+u)+'</strong><br>'+esc(U.name)+'</td><td>'+QUESTS.filter(q=>q.unit===u).map(q=>'<span class="sk'+(questDone(q)?" on":"")+'">'+q.n+' '+esc(q.kind==="L"?questSkill(q).split(",")[0]:DEVICES[q.id].title)+'</span>').join(" ")+'</td></tr>'; }
+  h+='</tbody></table><h3>Abilities you programmed</h3><table class="ql"><tbody>';
+  const row=(a,b,c2,ok)=>'<tr class="'+(ok?"ql-done":"")+'"><td class="ql-n">'+a+'</td><td>'+b+'</td><td>'+c2+'</td></tr>';
+  h+=row("Lantern Pulse (F)",x.pulse?"radius = "+x.pulse.r+", stun = "+x.pulse.s:"Not yet fitted","Side quest S.1, the Agora of Lamps. Holds nearby foes and shows what is hidden.",!!x.pulse);
+  h+=row("Chime Step",x.chime?"steps = "+x.chime:"Not yet hung","Side quest S.2, the Observatory. Wards you a little longer after each Wind Step.",!!x.chime);
+  h+=row("Ration Satchel (H)",x.satchel?x.rations+" of "+rationCap()+" rations":"Not yet packed","Side quest S.3, the Harbor. Eat a ration to restore one heart. Refilled at braziers.",!!x.satchel);
+  h+=row("Owl companion",x.owl?"Following your rule":"Asleep in the Great Olive","Side quest S.8. It warns, brings a fig, or points to hidden things, exactly as your function says.",!!x.owl);
+  h+='</tbody></table><h3>Gear from Codex fragments</h3><table class="ql"><tbody>';
+  for(const g of GEAR){ const n=fragCount(g.room), place=(PORTRAIT.find(b=>b.room===g.room)||{}).place; h+=row(esc(g.name),n+" of 3 fragments in "+esc(place),esc(g.does),n===3); }
+  return h+'</tbody></table><p class="note">Keys: Q Codex Lens, F Lantern Pulse, H ration, I this sheet. Scholar Assist is '+(x.assist?"on":"off")+'.</p>'; }
+function openSheet(){ if(!S||G.mode==="title"||G.mode==="create") return; if(G.mode==="play") G.mode="pause"; const d=$("sheet-panel"); d.querySelector(".pq-body").innerHTML=sheetHTML(); d.showModal(); }
+function mkDialog(id,title){ const d=document.createElement("dialog"); d.id=id; d.className="pq-dialog"; d.innerHTML='<div class="row"><h2>'+title+'</h2><span class="sp"></span><button class="btn" type="button">Close</button></div><div class="pq-body"></div>'; document.body.appendChild(d); d.querySelector("button").onclick=()=>{ d.close(); if(!G.editing) CV.focus(); }; d.addEventListener("keydown",e=>e.stopPropagation()); return d; }
+function mkBtn(id,label,after){ const b=document.createElement("button"); b.className="btn"; b.id=id; b.type="button"; b.textContent=label; after.insertAdjacentElement("afterend",b); return b; }
+
+/* ---------- touch controls ---------- */
+function buildTouch(){ const pad=document.createElement("div"); pad.id="touchpad"; pad.hidden=true; const keys=[["left","◄"],["right","►"],["up","▲"],["down","▼"],["jump","Jump"],["attack","Strike"],["block","Shield"],["dash","Dash"],["use","Use"],["pulse","Pulse"],["ration","Ration"],["lens","Lens"],["map","Map"]];
+  pad.innerHTML=keys.map(k=>'<button type="button" class="tbtn" data-a="'+k[0]+'" aria-label="'+k[0]+'">'+k[1]+'</button>').join("");
+  pad.querySelectorAll("button").forEach(b=>{ const a=b.dataset.a, down=e=>{ e.preventDefault(); In.press(a); b.classList.add("on"); }, up=e=>{ e.preventDefault(); In.release(a); b.classList.remove("on"); };
+    b.addEventListener("pointerdown",down); b.addEventListener("pointerup",up); b.addEventListener("pointercancel",up); b.addEventListener("pointerleave",up); b.addEventListener("contextmenu",e=>e.preventDefault()); });
+  CV.insertAdjacentElement("afterend",pad); return pad; }
+document.addEventListener("DOMContentLoaded",()=>{
+  const st=document.createElement("style"); st.textContent='.pq-dialog{background:#10263d;color:#fff;max-width:980px;width:92vw;max-height:90vh;border:3px solid #e8c95a;padding:16px 20px}.pq-dialog::backdrop{background:rgba(4,8,18,.75)}.pq-dialog h2{margin:0}.pq-dialog h3{color:#ffe27a;margin:14px 0 6px;font-size:16px}.sk{display:inline-block;margin:2px 4px 2px 0;padding:2px 6px;border:1px solid #2c4a68;color:#8ea4ba;font-size:12.5px}.sk.on{border-color:#e8c95a;color:#10263d;background:#ffe27a;font-weight:700}#touchpad{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0;touch-action:none;user-select:none;-webkit-user-select:none}#touchpad[hidden]{display:none}.tbtn{font:700 15px ui-monospace,Menlo,Consolas,monospace;padding:14px 4px;background:#17385a;color:#fff;border:2px solid #e8c95a;border-radius:6px;touch-action:none}.tbtn.on{background:#e8c95a;color:#10263d}';
+  document.head.appendChild(st);
+  const sheetBtn=mkBtn("sheet-open","Scholar",$("quest-open")), assistBtn=mkBtn("assist-btn","Scholar Assist: off",sheetBtn), touchBtn=mkBtn("touch-btn","Touch: off",assistBtn);
+  mkDialog("sheet-panel","Scholar's sheet"); sheetBtn.onclick=openSheet;
+  assistBtn.setAttribute("aria-pressed","false"); assistBtn.onclick=()=>{ if(!S||G.mode==="title"||G.mode==="create"){ return; } setAssist(!X().assist); CV.focus(); };
+  const pad=buildTouch(), showPad=on=>{ pad.hidden=!on; touchBtn.textContent="Touch: "+(on?"on":"off"); touchBtn.setAttribute("aria-pressed",String(on)); }; touchBtn.onclick=()=>{ showPad(pad.hidden); CV.focus(); };
+  try{ if(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches) showPad(true); }catch(e){}
+  if(window.PQ) Object.assign(window.PQ,{X,FRAGS,GEAR,SIDE,hasGear,fragCount,setAssist,doPulse,eatRation,openSheet,masteryRank,rationCap,lensLines}); });
+
+/* The Library (December 2026): slide notes adapted from the teacher's class slides, and the recommended resources list.
+   The class slides are modified with permission from Charles Severance (University of Michigan) and are licensed
+   CC BY-NC-SA 3.0. These adapted notes are shared under the same licence. See LICENSES.txt.
+   Every note has a program the student can run and change. Nothing here is checked, scored, or stored. */
+const LIBRARY = {
+"sections": [
+{
+"id": "cond",
+"title": "Conditionals",
+"deck": "Class slides: Conditionals",
+"quests": "2.1, 2.2, 2.3, 2.6",
+"notes": [
+{
+"h": "Comparison operators give True or False",
+"text": "A comparison looks at the value on its left and the value on its right and produces True or False. Two equals signs ask a question; one equals sign stores a value.",
+"code": "x = 5\nprint(x == 5)\nprint(x > 4)\nprint(x >= 5)\nprint(x < 6)\nprint(x != 6)\n"
+},
+{
+"h": "Indentation shows which lines belong to the if",
+"text": "Increase the indent after an if line. Keep the same indent for every line in the block, and go back to the old indent to end it.",
+"code": "x = 5\nprint('Before 5')\nif x == 5:\n    print('Is 5')\n    print('Still 5')\nprint('Afterwards 5')\n"
+},
+{
+"h": "Two-way and multi-way decisions",
+"text": "else is the other fork in the road. elif adds more forks. Python runs the first branch whose test is True and skips the rest.",
+"code": "x = 5\nif x < 2:\n    print('Small')\nelif x < 10:\n    print('Medium')\nelse:\n    print('LARGE')\nprint('All done')\n"
+},
+{
+"h": "The order of elif tests matters",
+"text": "Tests are tried from the top. Here the third branch can never run, because any number below 10 is already caught by the second.",
+"code": "x = 5\nif x < 2:\n    print('Below 2')\nelif x < 20:\n    print('Below 20')\nelif x < 10:\n    print('Below 10')\nelse:\n    print('Something else')\n"
+},
+{
+"h": "and, or, not: a truth table",
+"text": "and is True only when both sides are True. or is True when at least one side is. not turns True into False and False into True.",
+"code": "for x in [True, False]:\n    for y in [True, False]:\n        print(x, y, '| and:', x and y, '| or:', x or y)\nprint('not True is', not True)\n"
+},
+{
+"h": "A common mistake with or",
+"text": "num == 5 or 6 does not ask whether num is 5 or 6. Python reads it as (num == 5) or 6, and a number that is not zero counts as True. Write the comparison out each time.",
+"code": "num = 2\nif num == 5 or 6:\n    print('NOT THIS WAY: this always prints')\nif num == 5 or num == 6:\n    print('THIS WAY: this prints only for 5 or 6')\ngrade = 85\nprint(70 <= grade <= 100)\n"
+},
+{
+"h": "Values that count as False",
+"text": "False, None, zero, and anything empty (such as the empty string) count as False in a test. Everything else counts as True.",
+"code": "name = ''\nif not name:\n    print('No name was typed')\ncoins = 0\nif coins:\n    print('You have coins')\nelse:\n    print('No coins')\n"
+}
+]
+},
+{
+"id": "func",
+"title": "Functions",
+"deck": "Class slides: Defining and Using our own Functions",
+"quests": "2.4, 2.5, 2.6, 6.2",
+"notes": [
+{
+"h": "What a function needs",
+"text": "A function has a name, a way to take data in, some work to do, and a way to send a result out. Write it and test it once, then use it over and over.",
+"code": "def f2c(fahrenheit):\n    celsius = (fahrenheit - 32) * (5/9)\n    return celsius\n\ntemperature = 212.0\ncookingBoiling = f2c(temperature)\nprint(cookingBoiling)\n"
+},
+{
+"h": "Parameter and argument",
+"text": "The parameter is the variable named in the def line. The argument is the value you pass when you call the function. On the call, the argument's value is copied into the parameter.",
+"code": "def greet(lang):\n    if lang == 'es':\n        print('Hola')\n    elif lang == 'fr':\n        print('Bonjour')\n    else:\n        print('Hello')\n\ngreet('en')\ngreet('es')\ngreet('fr')\n"
+},
+{
+"h": "Local variables stay inside",
+"text": "A variable assigned inside a function is known only inside that function. A variable with the same name outside is a different variable.",
+"code": "def f2c(fahrenheit):\n    celsius = (fahrenheit - 32) * (5/9)\n    return celsius\n\ncelsius = 27.2\nprint(f2c(212))\nprint(celsius)\n"
+},
+{
+"h": "return ends the function",
+"text": "As soon as a return runs, the function stops and hands back its value. Lines after it in the function never run.",
+"code": "def sumTwo(y, z):\n    x = 1\n    return x + y + z\n    x = 2\n    print(x + y + z)\n\nx = 4\nprint(sumTwo(4, 5))\nprint(x)\n"
+},
+{
+"h": "No return gives None",
+"text": "A function that finishes without a return hands back None, which stands for the absence of a value. If you print a result and see None, look for a missing return.",
+"code": "def f2c(fahrenheit):\n    celsius = (fahrenheit - 32) * (5/9)\n\ncookingBoiling = f2c(212.0)\nprint(cookingBoiling)\n"
+},
+{
+"h": "Two inputs, two results, and a default",
+"text": "Arguments are matched to parameters in order: first to first, second to second. A function can return two values, and a parameter can be given a default so the caller may leave it out.",
+"code": "def convert2Ounces(gallons, quarts=0):\n    ounces = gallons * 128 + quarts * 32\n    ml = ounces * 29.5735\n    return ounces, ml\n\nmilkOunces, milkMilliliters = convert2Ounces(3, 7)\nprint(f'{milkOunces}oz ({milkMilliliters:.1f}ml)')\nprint(convert2Ounces(1))\n"
+}
+]
+},
+{
+"id": "loops",
+"title": "Loops",
+"deck": "Class slides: Loops, Iterations, and Lists",
+"quests": "3.1, 3.2, 3.6, 3.7",
+"notes": [
+{
+"h": "while: an indefinite loop",
+"text": "A while loop repeats as long as its test is True. Something in the loop must change, or it never ends. It is called indefinite because you cannot tell in advance how many times it will run.",
+"code": "n = 5\nwhile n > 0:\n    print(n)\n    n = n - 1\nprint('Blastoff!')\n"
+},
+{
+"h": "break and continue",
+"text": "break leaves the loop at once. continue skips the rest of this turn and goes back to the top for the next one.",
+"code": "while True:\n    line = input()\n    if line == 'skip':\n        continue\n    if line == 'done':\n        break\n    print(line)\nprint('Done!')\n",
+"inputs": [
+"hello",
+"skip",
+"there",
+"done"
+]
+},
+{
+"h": "for: a definite loop",
+"text": "A for loop runs once for each item in a collection, so you know how many times it will run. The loop variable takes each value in turn.",
+"code": "for val in [5, 4, 3, 2, 1]:\n    print(val)\nprint('Blastoff!')\n"
+},
+{
+"h": "range(start, onePastEnd, increment)",
+"text": "range makes a run of numbers. It starts at the first number, stops one before the second, and steps by the third. With one number it starts at 0 and steps by 1.",
+"code": "for thing in range(3, 25, 5):\n    print(thing)\nfor blah in range(3):\n    print(blah)\nfor i in range(5, 0, -1):\n    print(i)\n"
+},
+{
+"h": "Loop patterns: count, sum, and largest",
+"text": "Start a variable before the loop and update it inside. A counter adds 1 each time, a sum adds the value, and largest-so-far is replaced whenever a bigger value appears.",
+"code": "numbers = [9, 41, 12, 3, 76, 15]\ncount = 0\ntotal = 0\nlargest_so_far = numbers[0]\nfor value in numbers:\n    count = count + 1\n    total = total + value\n    if value > largest_so_far:\n        largest_so_far = value\nprint(count, total, total / count, largest_so_far)\n"
+},
+{
+"h": "Filter and search with an if in the loop",
+"text": "An if inside a loop picks out the values you want. To search, set a flag to False first and turn it True when the value is found; break stops looking.",
+"code": "found = False\nfor value in [9, 41, 12, 3, 76, 15]:\n    if value > 20:\n        print('Large number', value)\n    if value == 3:\n        found = True\n        break\nprint('Found 3:', found)\n"
+}
+]
+},
+{
+"id": "lists",
+"title": "Lists",
+"deck": "Class slides: Loops, Iterations, and Lists",
+"quests": "3.2 to 3.5, 4.3",
+"notes": [
+{
+"h": "A list and its indexes",
+"text": "A list holds many values in one variable, in square brackets with commas between. The index always starts at 0, and negative indexes count back from the end.",
+"code": "friends = ['Joseph', 'Glenn', 'Sally']\nprint(friends[1])\nprint(friends[-1])\nfriends[1] = 'Sue'\nprint(friends)\nprint(len(friends))\n"
+},
+{
+"h": "Slicing: list[start:oneAfterEnd]",
+"text": "A colon takes a range of items. The slice starts at the first number and stops one before the second. Leave a number out to mean the beginning or the end.",
+"code": "t = [9, 41, 12, 3, 74, 15]\nprint(t[1:3])\nprint(t[:3])\nprint(t[3:])\nprint(t[-3:])\nprint(t[:-1])\n"
+},
+{
+"h": "Lists are mutable, and list methods return None",
+"text": "append changes the list itself and gives nothing back. Writing stuff = stuff.append(...) replaces your list with None, which is a common mistake.",
+"code": "stuff = []\nstuff.append('book')\nstuff.append(99)\nprint(stuff)\nresult = stuff.append('pen')\nprint(result)\nprint(stuff)\n"
+},
+{
+"h": "append, insert, remove, sort",
+"text": "append adds at the end. insert puts a value before the index you give. remove takes out the first match. sort puts the list in order.",
+"code": "stuff = ['Joe', 'Sue']\nstuff.append('Jim')\nstuff.insert(1, 'Ann')\nprint(stuff)\nstuff.remove('Joe')\nprint(stuff)\nstuff.sort()\nprint(stuff)\n"
+},
+{
+"h": "len, max, min, sum, and in",
+"text": "Several built-in functions take a list. The word in checks whether a value is in a list and gives True or False.",
+"code": "nums = [3, 41, 12, 9, 74, 15]\nprint(len(nums), max(nums), min(nums), sum(nums))\nprint(sum(nums) / len(nums))\nprint(9 in nums)\nprint(20 in nums)\n"
+},
+{
+"h": "Two ways to loop over a list",
+"text": "Loop over the items themselves, or loop over the positions with range(len(...)) when you need the index.",
+"code": "friends = ['Joseph', 'Glenn', 'Sally']\nfor friend in friends:\n    print('Happy New Year:', friend)\nfor i in range(len(friends)):\n    print(i, friends[i])\n"
+},
+{
+"h": "split() turns text into a list",
+"text": "split() breaks a string at spaces and returns a list of the pieces. Give it a separator to split somewhere else.",
+"code": "abc = 'With three words'\nstuff = abc.split()\nprint(stuff)\nprint(len(stuff), stuff[0])\nline = 'first,second,third'\nprint(line.split(','))\n"
+},
+{
+"h": "List comprehension (for the curious)",
+"text": "A list comprehension is a shortcut for building a list with a loop, and it can include an if. The longer loop does the same thing.",
+"code": "s = ['6.27', '3.14', '-3.2', '5.834']\nf2 = [float(num) for num in s if float(num) >= 0]\nprint(f2)\nlong_way = []\nfor num in s:\n    if float(num) >= 0:\n        long_way.append(float(num))\nprint(long_way)\n"
+}
+]
+},
+{
+"id": "strings",
+"title": "Strings",
+"deck": "Class slides: Strings",
+"quests": "1.2, 4.2, 4.3",
+"notes": [
+{
+"h": "A string is a sequence of characters",
+"text": "Each character has an index, starting at 0, and len() gives the number of characters. An index past the end is an error.",
+"code": "fruit = 'banana'\nprint(fruit[0])\nprint(fruit[1])\nprint(len(fruit))\nprint(fruit[len(fruit) - 1])\n"
+},
+{
+"h": "Slicing a string",
+"text": "Two numbers with a colon take a section: from the first index up to, but not including, the second. Negative numbers count from the right.",
+"code": "s = 'Monty Python'\nprint(s[0:4])\nprint(s[6:7])\nprint(s[:2])\nprint(s[8:])\nprint(s[-1])\n"
+},
+{
+"h": "Looping over a string, and counting",
+"text": "A for loop visits each character in turn. Add an if and a counter to count the ones you want. The word in also tests whether one string is inside another.",
+"code": "word = 'banana'\ncount = 0\nfor letter in word:\n    if letter == 'a':\n        count = count + 1\nprint(count)\nprint('nan' in word)\n"
+},
+{
+"h": "Strings are immutable",
+"text": "A string cannot be changed in place. A method such as lower() makes a new string, so store the result or it is lost.",
+"code": "fruit = 'Banana'\nfruit.lower()\nprint(fruit)\nfruit = fruit.lower()\nprint(fruit)\n"
+},
+{
+"h": "find, replace, and strip",
+"text": "find gives the index of the first match, or -1. replace swaps every match. strip removes spaces and newlines from both ends; lstrip and rstrip do one side.",
+"code": "fruit = 'banana'\nprint(fruit.find('na'))\nprint(fruit.find('z'))\ngreet = 'Hello Bob'\nprint(greet.replace('Bob', 'Jane'))\ngreet = '   Hello Bob  '\nprint('>' + greet.strip() + '<')\nprint('>' + greet.rstrip() + '<')\n"
+},
+{
+"h": "f-strings",
+"text": "Put f before the quotation mark and a variable in curly brackets. A colon and a format such as .2f controls the decimal places.",
+"code": "firstName = 'Grace'\nlastName = 'Hopper'\nprint(f'{firstName} {lastName}')\nitem = 'bananas'\nprice = 0.27\nquantity = 6\nprint(f'{quantity} {item} cost ${price * quantity:.2f}')\n"
+},
+{
+"h": "Comparing strings, ord() and chr()",
+"text": "Strings compare in alphabetical order, but every capital letter comes before every small letter, and digits come before both. ord gives a character's number; chr turns a number back into a character.",
+"code": "print('apple' < 'banana')\nprint('Banana' < 'banana')\nprint('123banana' < 'banana')\nprint(ord('b'))\nprint(chr(98))\n"
+}
+]
+},
+{
+"id": "files",
+"title": "Files",
+"deck": "Class slides: Reading and Writing text files",
+"quests": "4.1, 4.2, 4.4",
+"notes": [
+{
+"h": "open() and the with statement",
+"text": "open() returns a file handle. The mode is 'r' to read (the default), 'w' to write over the file, or 'a' to add to the end. With the with statement the file is closed for you when the block ends.",
+"code": "with open('countries.txt') as myfhand:\n    print(myfhand.read())\n",
+"files": {
+"countries.txt": "Albania;28748\nAlgeria;2381740\nAndorra;468\nUnited Kingdom;243610\n"
+}
+},
+{
+"h": "Three ways to read a file",
+"text": "Loop over the handle to get one line at a time, call readline() for the next line, or call read() for the whole file as one string. Once a file has been read to the end, open it again to read it again.",
+"code": "with open('countries.txt') as fh:\n    for line in fh:\n        print('LINE:', line.rstrip())\nwith open('countries.txt') as fh:\n    first = fh.readline()\n    print('FIRST:', first.rstrip())\nwith open('countries.txt') as fh:\n    everything = fh.read()\n    print(len(everything))\n",
+"files": {
+"countries.txt": "Albania;28748\nAlgeria;2381740\nAndorra;468\nUnited Kingdom;243610\n"
+}
+},
+{
+"h": "The newline you cannot see",
+"text": "Every line in a text file ends with a newline character, written \\n. print adds one too, which is why blank lines appear. rstrip() removes it from the right-hand end.",
+"code": "with open('countries.txt') as cfile:\n    for line in cfile:\n        print(line)\nwith open('countries.txt') as cfile:\n    for line in cfile:\n        line = line.rstrip()\n        print(line)\n",
+"files": {
+"countries.txt": "Albania;28748\nAlgeria;2381740\nAndorra;468\nUnited Kingdom;243610\n"
+}
+},
+{
+"h": "Count lines and filter lines",
+"text": "A counter in the loop counts the lines. An if with startswith() or in keeps only the lines you want, and continue skips the rest.",
+"code": "with open('countries.txt') as fh:\n    count = 0\n    for line in fh:\n        count = count + 1\n        line = line.rstrip()\n        if 'United' in line:\n            continue\n        if line.startswith('Al'):\n            print(line)\nprint(f'line count: {count}')\n",
+"files": {
+"countries.txt": "Albania;28748\nAlgeria;2381740\nAndorra;468\nUnited Kingdom;243610\n"
+}
+},
+{
+"h": "Split each line into pieces",
+"text": "split() with a separator breaks a line into a list. Numbers read from a file are still text until you convert them.",
+"code": "with open('countries.txt') as fh:\n    for line in fh:\n        parts = line.rstrip().split(';')\n        print(parts[0], int(parts[1]) * 2)\n",
+"files": {
+"countries.txt": "Albania;28748\nAlgeria;2381740\nAndorra;468\nUnited Kingdom;243610\n"
+}
+},
+{
+"h": "Writing and appending",
+"text": "write() puts a string in the file and does not add a newline, so write \\n yourself. Mode 'w' makes a brand new file each time; mode 'a' adds to the end of what is there.",
+"code": "with open('users.dat', 'w') as fh:\n    fh.write('Any string\\n')\nwith open('users.dat', 'a') as fh:\n    fh.write('Another string\\n')\nwith open('users.dat') as fh:\n    print(fh.read())\n"
+}
+]
+}
+],
+"resources": {
+"title": "Dr. Gift’s Recommended Computer Science Resources",
+"groups": [
+[
+"The Textbook Itself:",
+"OpenStax Introduction to Python, through Rice University",
+"https://openstax.org/books/introduction-python-programming/pages/1-introduction"
+],
+[
+"Quick overview of topics (not in-depth, but comes with practice):",
+"Learn Python",
+"https://www.learnpython.org/"
+],
+[
+"More in-depth, with practice:",
+"W3school",
+"https://www.w3schools.com/python/"
+],
+[
+"Videos:",
+"CSDojo",
+"https://www.youtube.com/playlist?list=PLBZBJbE_rGRWeh5mIBhD-hhDwSEDxogDg"
+],
+[
+"Helpful for troubleshooting a technical issue:",
+"Stack Overflow: Don’t overuse, though, or you’ll rely on it too much!",
+"https://stackoverflow.com/"
+]
+],
+"slides": [
+[
+"Python built-in functions (official documentation)",
+"https://docs.python.org/3/library/functions.html"
+],
+[
+"Built-in functions, simpler documentation (W3Schools)",
+"https://www.w3schools.com/python/python_ref_functions.asp"
+],
+[
+"Python Tutor: watch a program run one line at a time",
+"https://pythontutor.com/visualize.html"
+],
+[
+"Using Functions video",
+"http://www.youtube.com/watch?v=WRI4fXDIXWM"
+],
+[
+"List methods (Tutorials Point)",
+"https://www.tutorialspoint.com/python3/python_lists.htm"
+],
+[
+"String methods (Tutorials Point)",
+"https://www.tutorialspoint.com/python/python_string_methods.htm"
+],
+[
+"rstrip() (Tutorials Point)",
+"https://www.tutorialspoint.com/python3/string_rstrip.htm"
+],
+[
+"ASCII table",
+"http://www.asciitable.com/"
+]
+]
+}
+};
+const LIB_FOR = { t02:"strings", t04:"cond", t05:"cond", t06:"func", t07:"loops", t08:"lists", t09:"lists", t10:"loops", t11:"files", t12:"files", t13:"files" };
+let LIB = { sec:"cond" };
+function libraryHTML(){ const tabs=LIBRARY.sections.map(s=>'<button type="button" class="btn'+(s.id===LIB.sec?"":" dark")+' lib-tab" data-s="'+s.id+'">'+esc(s.title)+'</button>').join("")+'<button type="button" class="btn'+(LIB.sec==="res"?"":" dark")+' lib-tab" data-s="res">Resources</button>';
+  let h='<div class="row lib-tabs">'+tabs+'</div>';
+  if(LIB.sec==="res"){ const R=LIBRARY.resources; h+='<h3>'+esc(R.title)+'</h3>'+R.groups.map(g=>'<p class="lib-res"><strong>'+esc(g[0])+'</strong><br>'+esc(g[1])+'<br><a href="'+esc(g[2])+'" target="_blank" rel="noopener noreferrer">'+esc(g[2])+'</a></p>').join("");
+    h+='<h3>Also linked from the class slides</h3>'+R.slides.map(g=>'<p class="lib-res">'+esc(g[0])+'<br><a href="'+esc(g[1])+'" target="_blank" rel="noopener noreferrer">'+esc(g[1])+'</a></p>').join("")+'<p class="note">These links open other websites in a new tab. The game itself sends nothing anywhere.</p>'; }
+  else { const s=LIBRARY.sections.find(q=>q.id===LIB.sec); h+='<p class="note">'+esc(s.deck)+' &middot; helps with quests '+esc(s.quests)+'</p>';
+    s.notes.forEach((nt,i)=>{ h+='<section class="lib-note"><h3>'+esc(nt.h)+'</h3><p>'+esc(nt.text)+'</p>'+(nt.files?Object.keys(nt.files).map(f=>'<p class="note">File <code>'+esc(f)+'</code>:</p><pre class="screen">'+esc(nt.files[f])+'</pre>').join(""):"")+'<textarea class="codebox lib-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="'+Math.max(3,nt.code.split("\n").length)+'" aria-label="Example program">'+esc(nt.code)+'</textarea>'+(nt.inputs?'<p class="note">input() is answered with: '+esc(nt.inputs.join(", "))+'</p>':"")+'<div class="row"><button type="button" class="btn lib-run" data-i="'+i+'">Run</button></div><div class="lib-out" aria-live="polite"></div></section>'; }); }
+  return h+'<p class="note">Slide notes are adapted from the class slides, which are modified with permission from Charles Severance at the University of Michigan and licensed under Creative Commons Attribution-NonCommercial-ShareAlike 3.0. These notes are shared under the same licence.</p>'; }
+function renderLibrary(){ const d=$("library-panel"), body=d.querySelector(".pq-body"); body.innerHTML=libraryHTML(); body.scrollTop=0; d.scrollTop=0;
+  body.querySelectorAll(".lib-tab").forEach(b=>b.onclick=()=>{ LIB.sec=b.dataset.s; renderLibrary(); });
+  body.querySelectorAll(".lib-run").forEach(b=>b.onclick=async()=>{ const sec=LIBRARY.sections.find(q=>q.id===LIB.sec), nt=sec.notes[+b.dataset.i], box=b.closest(".lib-note"), out=box.querySelector(".lib-out"), code=box.querySelector(".lib-code").value.slice(0,3000);
+    if(Py.state!=="ready"){ Py.start(); out.innerHTML='<p class="note">'+(Py.state==="failed"?"Python could not start in this browser.":"Python is getting ready. Try again in a moment.")+'</p>'; return; }
+    b.disabled=true; out.innerHTML='<p class="note">Running.</p>'; const r=await Py.run({mode:"quiz",code,runs:[{inputs:nt.inputs||[]}],files:nt.files||{}}); b.disabled=false; if(!out.isConnected) return;
+    if(r.busy){ out.innerHTML='<p class="note">Python is busy. Try again in a moment.</p>'; return; } if(r.stopped){ out.innerHTML='<div class="err"><strong>Stopped.</strong> The program ran for more than 8 seconds.</div>'; return; }
+    const run=(r.runs||[])[0]||{out:""}; out.innerHTML='<pre class="screen">'+esc(run.out||"(nothing)")+'</pre>'+(run.err?'<div class="err"><strong>'+esc(run.err.type)+(run.err.line?" on line "+run.err.line:"")+'.</strong> '+esc(run.err.msg)+'<br>'+esc(PY_TIPS[run.err.type]||"Read the message and look at the line it names.")+'</div>':""); });
+  body.querySelectorAll("textarea").forEach(t=>t.addEventListener("keydown",e=>{ if(e.key==="Tab"&&!e.shiftKey){ e.preventDefault(); t.setRangeText("    ",t.selectionStart,t.selectionEnd,"end"); } })); }
+function openLibrary(sec){ if(sec) LIB.sec=sec; if(G.mode==="play") G.mode="pause"; Py.start(); renderLibrary(); const d=$("library-panel"); if(!d.open) d.showModal(); }
+const libRenderLesson=renderLesson;
+renderLesson=function(){ libRenderLesson(); const sec=QZ&&LIB_FOR[QZ.tid]; if(!sec) return; const b=document.createElement("button"); b.type="button"; b.className="btn dark"; b.id="ls-notes"; b.textContent="Slide notes: "+LIBRARY.sections.find(q=>q.id===sec).title; b.onclick=()=>openLibrary(sec); const row=$("ls-next").parentNode; row.insertBefore(b,row.querySelector(".sp")); };
+document.addEventListener("DOMContentLoaded",()=>{ const st=document.createElement("style"); st.textContent='.lib-tabs{flex-wrap:wrap;gap:6px;margin:10px 0}.lib-note{border-top:1px solid #2c4a68;padding:8px 0 12px}.lib-note p{margin:4px 0 8px;line-height:1.45}.lib-code{width:100%;box-sizing:border-box}.lib-res{margin:8px 0;line-height:1.5}.pq-dialog a{color:#9fe8ff}.pq-dialog pre.screen{margin:6px 0}'; document.head.appendChild(st);
+  const b=mkBtn("library-open","Library",$("quest-open")); mkDialog("library-panel","Library: slide notes and resources"); b.onclick=()=>openLibrary();
+  if(window.PQ) Object.assign(window.PQ,{LIBRARY,openLibrary}); });
 
 </script>
 </body>
