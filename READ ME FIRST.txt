@@ -1,0 +1,9 @@
+PYTHON QUEST: web folder
+
+This folder is ready to put on a web host exactly as it is.
+  index.html     the game (opens automatically at the site's address)
+  outline.html   the earlier course outline (the game's Course outline button opens it)
+  seal.png       the school seal used by the outline
+
+Upload the whole folder. Do not rename index.html.
+Progress is saved in each student's own browser at the site's address. Nothing is sent to the host.
