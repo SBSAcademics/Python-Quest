@@ -404,6 +404,7 @@ const Sound = (function(){ let ctx=null, gain=null, on=false, tune=null, step=0,
       if(a!=="-"&&a!==".") tone(freq(a),nextT,T8*1.6,tune.wave,tune.wave==="sawtooth"?.028:tune.wave==="square"?.04:.07); if(b!=="-"&&b!==".") tone(freq(b),nextT,T8*1.5,"triangle",.085);
       if(d==="k") tone(150,nextT,.12,"sine",.15,45); else if(d==="s") noise(nextT,.11,.06,1800); else if(d==="h") noise(nextT,.035,.028,6500); nextT+=T8; step++; } }
   return { get on(){ return on; },
+    duck(d){ if(gain&&ctx){ try{ gain.gain.setTargetAtTime(d?.2:.7,ctx.currentTime,.2); }catch(e){} } },
     unlockEffects(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.gain.value=.7;gain.connect(ctx.destination);}catch(e){return false;}}ctx.resume();return true;},
     toggle(){ on=!on; if(on){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); gain=ctx.createGain(); gain.gain.value=.7; gain.connect(ctx.destination); }catch(e){ on=false; return false; } } ctx.resume(); nextT=ctx.currentTime+.05; clearInterval(timer); timer=setInterval(pump,60); } else clearInterval(timer); return on; },
     play(name){ const t=TUNES[name]; if(!t||(tune&&tune.name===name)) return; tune={name,bpm:t.bpm,wave:t.wave,L:parse(t.lead),B:parse(t.bass),D:parse(t.drum)}; step=0; if(ctx) nextT=ctx.currentTime+.05; },
@@ -3921,6 +3922,34 @@ document.addEventListener("DOMContentLoaded",()=>{ const go=e=>{ e.stopImmediate
   for(const id of ["portrait-open","map-open"]){ const b=$(id); if(b){ if(id==="portrait-open") b.textContent="Map and Portrait"; b.addEventListener("click",go,true); } }
   window.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("pmap")&&!$("pmap").hidden){ e.preventDefault(); closeMap(); } });
   if(window.PQ) Object.assign(window.PQ,{leafEarned,leavesEarned,leafNeeds,LEAF_QUESTS,openMap,closeMap,laurelOf,laurelOpen}); });
+
+/* Feel (13 December 2026). Small additions to what the engine already does (look-ahead, hit-stop, knock-back, dust):
+   1. the camera leans downward on a long fall, so the landing is seen before it arrives;
+   2. the hero squashes for a few frames on a hard landing;
+   3. the Grove Lift, and every other lift, arrives with a clunk and a puff of dust;
+   4. music drops to a quiet bed while a lectern or the Python lab is open. */
+Cam.fall=0;
+const feelTarget=Cam.target, feelUpdate=Cam.update, feelSnap=Cam.snap;
+Cam.target=function(p,room){ return feelTarget.call(this,{x:p.x,y:p.y+(this.fall||0),w:p.w,h:p.h},room); };
+Cam.update=function(p,room){ const want=(!p.onGround&&!p.climb&&p.vy>2.6)?Math.min(34,(p.vy-2.6)*16):0; this.fall+=(want-this.fall)*(want>this.fall?.06:.12); feelUpdate.call(this,p,room); };
+Cam.snap=function(p,room){ this.fall=0; feelSnap.call(this,p,room); };
+const feelStep=step;
+step=function(){ const air=P&&!P.onGround&&!P.climb, vy=P?P.vy:0; feelStep();
+  if(G.mode!=="play"||!P) return; if(G.squash>0) G.squash--;
+  if(air&&P.onGround&&vy>3.2){ G.squash=6; } };
+const feelHero=drawHero;
+drawHero=function(c,x,y,pose,f,face,alpha){ const k=G.squash>0&&G.mode==="play"&&P&&P.onGround&&pose!=="dash"&&Math.abs(x-(P.x-Math.round(Cam.x)))<4?G.squash/6:0;
+  if(!k) return feelHero(c,x,y,pose,f,face,alpha);
+  const fx=x+P.w/2, fy=y+P.h+1; c.save(); c.translate(fx,fy); c.scale(1+.2*k,1-.24*k); c.translate(-fx,-fy); feelHero(c,x,y,pose,f,face,alpha); c.restore(); };
+const feelLift=updateLift;
+updateLift=function(p){ const y0=p.y; feelLift(p); const moving=p.y!==y0; if(p.feelMoving&&!moving&&ROOM){ const on=P.riding===p, near=Math.abs(cxOf(P)-(p.x+p.w/2))<120&&Math.abs(P.y-p.y)<100;
+    if(near){ Sound.fx("land"); Sound.fx("clang"); Parts.burst(p.x+3,p.y+2,4,"#e8e0c8",.9,12); Parts.burst(p.x+p.w-3,p.y+2,4,"#e8e0c8",.9,12); if(on) Cam.shake=Math.max(Cam.shake,3); } }
+  p.feelMoving=moving; };
+const feelOpenEd=openEditor, feelCloseEd=closeEditor, feelOpenQz=openQuiz, feelCloseQz=closeQuiz;
+openEditor=function(a,b){ feelOpenEd(a,b); Sound.duck(true); };
+closeEditor=function(){ feelCloseEd(); Sound.duck(false); };
+openQuiz=function(t){ feelOpenQz(t); Sound.duck(true); };
+closeQuiz=function(){ feelCloseQz(); Sound.duck(false); };
 
 </script>
 </body>
