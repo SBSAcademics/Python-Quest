@@ -1,9 +1,8 @@
-PYTHON QUEST: web folder
+PYTHON QUEST   /   OLIVE
+Extract the complete folder before opening index.html in a recent desktop browser.
+No server or login is required. Allow the embedded Python runtime to load.
+Choose New Game and press Enter. Use the arrows to customize a character. Move with A and D, hold Space to jump, climb with Up, read with E, strike with X and guard with C. Press M for the map. Music starts when you choose Music. Scholar Assist offers a gentler route.
 
-This folder is ready to put on a web host exactly as it is.
-  index.html     the game (opens automatically at the site's address)
-  outline.html   the earlier course outline (the game's Course outline button opens it)
-  seal.png       the school seal used by the outline
+For homework, open Assignments, select the exact number and choose Start. If a lesson is open, close it before switching tasks. Save the practice slip after completing the Python. If you miss it, reopen the same number under Assignments. Export your save privately before leaving a shared device. A different browser, folder or device may have a different save.
 
-Upload the whole folder. Do not rename index.html.
-Progress is saved in each student's own browser at the site's address. Nothing is sent to the host.
+The course outline has the weekly material. Use the game for numbered assignments. Submit graded work in JuiceMind. Practice is local and subject to teacher review. Only share your work with your teacher. This folder contains no teacher guide.

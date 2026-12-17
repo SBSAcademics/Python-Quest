@@ -165,7 +165,7 @@ textarea.pyin{min-height:44px;font-size:14px;word-break:normal}
 .steps ul{padding-left:20px;margin:6px 0}.steps li li{display:list-item;list-style:disc;border:0;padding:0;margin:2px 0;background:none}
 </style>
 </head>
-<body>
+<body><div style="background:#092f56;color:white;padding:10px;text-align:center">Weekly course reference · For numbered quests and saved slips, return to the game and choose Assignments. <button onclick="history.back()">Return</button></div>
 <div class="window">
   <header class="plate">
     <img src="seal.png" alt="The Stony Brook School seal: Character Before Career, 1922">
@@ -199,7 +199,7 @@ textarea.pyin{min-height:44px;font-size:14px;word-break:normal}
    documents. Do not edit them from this file without the Academic Office.
    ===================================================================== */
 const DM_NAME = "Ser Jeffrey of Old Bridge";
-const JUICEMIND_URL = "https://juicemind.com";
+const JUICEMIND_URL = "#home";
 /* Public half of the teacher's signing key. The private half is never in this file. */
 const PUB = {kty:"EC",crv:"P-256",x:"y8cJuyJ5sWSJ1H3Rav7sDqw8g0qL6rXA-SJ4st4ibw8",y:"zXoCdnfw4GRDOb-CBJ6PPsi_pFCPCqNHknJqtQkR-Dk"};
 const VIRTUES = ["Courage","Temperance","Justice","Wisdom","Love","Hope"];
@@ -853,7 +853,7 @@ function renderWeekSteps(wk){ const box=$("steps"); if(!box) return; const st=we
   box.innerHTML='<p>'+stateChip(wk.id)+(S.scores[wk.id]?' <span class="state">Score: '+S.scores[wk.id]+' of 4</span>':'')+(st===4?' <strong>Your teacher wrote:</strong> '+esc(S.returned[wk.id]||"Please revise and resubmit."):(S.notes[wk.id]?' <strong>Your teacher wrote:</strong> '+esc(S.notes[wk.id]):""))+'</p><div class="pbar" role="img" aria-label="'+done+' of 5 steps done"><u style="width:'+(done*20)+'%"></u></div>'+trialCard(wk)+'<ol class="steps">'+
    '<li class="done"><b>1</b><div><strong>Train.</strong> Watch the Bro Code lesson on '+esc(wk.bro)+' and type along'+(wk.broLink?' (<a href="'+esc(wk.broLink)+'">video</a>)':'')+'. Then do these JuiceMind lessons: '+esc(wk.jm)+'</div></li>'+
    '<li class="'+(encDone?"done":"")+'"><b>2</b><div><strong>Win the Python encounter.</strong> Two quick questions, then a short program you write and run right here. '+(encDone?"Done.":'<button class="btn small" type="button" id="startEnc">Start the encounter</button>')+'</div></li>'+
-   '<li class="'+(st>=3?"done":"")+'"><b>3</b><div><strong>Write '+esc(wk.task)+' in JuiceMind.</strong> '+esc(wk.brief)+'<ul>'+wk.min.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul><em>If you finish early:</em> '+esc(wk.ext)+'<br><em>How it connects:</em> '+esc(wk.project)+'<br><a class="btn small dark" style="margin-top:6px" href="'+JUICEMIND_URL+'">Open JuiceMind</a>'+
+   '<li class="'+(st>=3?"done":"")+'"><b>3</b><div><strong>Write '+esc(wk.task)+' in JuiceMind.</strong> '+esc(wk.brief)+'<ul>'+wk.min.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul><em>If you finish early:</em> '+esc(wk.ext)+'<br><em>How it connects:</em> '+esc(wk.project)+'<br><a class="btn small dark" style="margin-top:6px" aria-disabled="true">Use JuiceMind separately</a>'+
      '<label><input type="checkbox" id="subm"'+(S.submitted[wk.id]||ap?" checked":"")+(ap||!encDone?" disabled":"")+'>I have submitted my program in JuiceMind.</label>'+(!encDone?'<span class="note">Win the encounter first. Then this box unlocks.</span>':"")+'</div></li>'+
    '<li class="'+(S.reflected[wk.id]?"done":"")+'"><b>4</b><div><strong>Reflect.</strong> '+esc(wk.reflect)+'<label><input type="checkbox" id="refl"'+(S.reflected[wk.id]?" checked":"")+'>Done. (This stays on your device. Nothing you wrote is collected.)</label></div></li>'+
    '<li class="'+(ap?"done":"")+'"><b>5</b><div><strong>Teacher approval.</strong> '+(ap?DM_NAME+" has approved this week. "+esc(wk.foe)+" is answered.":DM_NAME+" reviews your JuiceMind work ("+esc(wk.evidence)+") and gives you a code. Enter it under My Codes.")+'</div></li></ol>';
@@ -919,12 +919,12 @@ function viewScriptorium(){ const done=SCRIPT.filter(b=>S.approved.includes(b.id
   main().innerHTML='<div class="row"><a class="btn small dark" href="#map">World Map</a></div><h2>THE SCRIPTORIUM</h2><p class="lede">Optional challenges. Each begins with a passage of Scripture and ends with a program. Read the passage first, in the '+BIBLE_VERSION+', then write the code in JuiceMind.</p>'+
    '<div class="home" style="margin:8px 0"><canvas id="scv" width="320" height="90" role="img" aria-label="A scriptorium with a shelf that holds one book for each challenge approved. '+done+' of '+SCRIPT.length+' are on the shelf."></canvas></div>'+
    '<div class="infobar"><strong>Talents: '+talents()+'</strong> &middot; '+done+' of '+SCRIPT.length+' challenges approved.<br>Talents are for the game only. They never affect a grade, and they are not compared with anyone else\'s. '+TALENT_COST+' Talents earn the gold tunic at the Tailor.<br>A challenge counts when '+DM_NAME+' approves it, the same way your weekly work does.</div>'+
-   SCRIPT.map(b=>{ const st=bonusState(b), open=bonusOpen(b), ap=st==="Approved", url="https://www.biblegateway.com/passage/?search="+encodeURIComponent(b.ref)+"&version="+BIBLE_VERSION;
+   SCRIPT.map(b=>{ const st=bonusState(b), open=bonusOpen(b), ap=st==="Approved", url="#reading-"+encodeURIComponent(b.ref)+"&version="+BIBLE_VERSION;
      return '<div class="enc panel" id="card-'+b.id+'"><h3 style="margin-top:0">'+esc(b.title)+' &middot; '+esc(b.ref)+'</h3><p><span class="state'+(ap?" s5":st==="Returned for revision"?" s4":st==="Submitted"?" s3":"")+'">'+esc(st)+'</span> &nbsp; <span class="note">'+b.talents+' Talent'+(b.talents>1?"s":"")+' &middot; Python: '+esc(b.python)+'</span></p>'+
       (st==="Returned for revision"?'<p><strong>Your teacher wrote:</strong> '+esc(S.returned[b.id])+'</p>':'')+
-      '<p>'+esc(b.sum)+' <a href="'+url+'">Read '+esc(b.ref)+' ('+BIBLE_VERSION+')</a></p>'+
+      '<p>'+esc(b.sum)+' <a aria-disabled="true">Read '+esc(b.ref)+' ('+BIBLE_VERSION+')</a></p>'+
       (open||ap?'<p><strong>Your program must:</strong></p><ul>'+b.min.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul>'+(b.starter?'<p>Start from this:</p><pre>'+esc(b.starter)+'</pre>':'')+(b.guard?'<p><strong>Please note.</strong> '+esc(b.guard)+'</p>':'')+
-        '<p><em>If you want more:</em> '+esc(b.ext)+'</p><p><em>To think about:</em> '+esc(b.q)+'</p><div class="row"><a class="btn small dark" href="'+JUICEMIND_URL+'">Open JuiceMind</a></div>'+
+        '<p><em>If you want more:</em> '+esc(b.ext)+'</p><p><em>To think about:</em> '+esc(b.q)+'</p><div class="row"><a class="btn small dark" aria-disabled="true">Use JuiceMind separately</a></div>'+
         '<label style="font-family:var(--sans);font-size:14px"><input type="checkbox" data-bsub="'+b.id+'"'+(S.submitted[b.id]||ap?" checked":"")+(ap?" disabled":"")+' style="width:18px;height:18px;vertical-align:-3px;margin-right:6px">I have submitted this program in JuiceMind.</label>'
        :'<p class="note">This challenge opens when week '+b.opens+' has been approved, so that you have learned the Python it needs.</p>')+'</div>'; }).join("");
   scriptoriumScene($("scv"));
