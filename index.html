@@ -1096,8 +1096,8 @@ function ringBell(b){ const q=b.ring; q.t++; if(q.t%26!==0) return;
   b.ring=null;
   if(b.strength===0&&q.solved){ b.phase=2; S.flags.shieldDown=true; save(); b.st="stun"; b.t=30; b.hits=0; b.seq=0; Cam.shake=16; Sound.fx("break"); Parts.burst(b.x+50,b.y+30,40,["#bfe8ff","#fff","#eaffff"],3,50); G.stats.shieldBroken++; say("The shield shatters at exactly zero. The dragon is stunned: strike its head! The bell will now stun it again when you ring it."); }
   else { const was=b.strength; b.strength=newStrength(); say(was===0?"The shield cracks, then reforms at "+b.strength+". It only stays down for a program that reads the gauge itself.":(was>0?"Too few rings: "+was+" strength remained. The shield reforms at "+b.strength+".":"Too many rings. The shield reforms at "+b.strength+".")); G.stats.shieldReformed++; } }
-function useBell(b){ if(!b){ showDialog("The bell is still. Its work here is done."); return; }
-  if(b.phase===1){ if(b.ring) return; if(!b.bellReady){ showDialog("The bell hangs silent. The dragon is not listening yet. Survive its attacks and watch how it moves."); return; } openEditor("bell",{inputs:[String(b.strength)]}); return; }
+function useBell(b){ if(!b){ say("The bell is still. Its work here is done."); return; }
+  if(b.phase===1){ if(b.ring) return; if(!b.bellReady){ say("The bell hangs silent. Survive one round of attacks to wake it."); return; } openEditor("bell",{inputs:[String(b.strength)]}); return; }
   if(b.bellCd>0||b.st==="defeat"){ say("The bell is still humming. Wait for it to settle."); return; }
   b.bellCd=600; b.st="stun"; b.t=0; b.hits=0; Sound.fx("bell"); G.bellSwing=40; Cam.shake=5; ROOM.shots=[]; b.marks=[]; say("The bell rings true. The dragon reels: strike its head!"); G.stats.bellStuns++; }
 
@@ -1155,21 +1155,24 @@ function nearest(){ let best=null, bd=1e9; for(const e of ROOM.ents){ if(!["sign
 function interact(){ if(G.dialog&&G.dialog.t*1.6<G.dialog.text.length){ G.dialog.t=1e9; return; }
   if(G.dialog){ const e=G.dialog.ent; G.dialog=null; if(e&&e.link){ save(); location.href=e.link; } return; }
   const e=nearest(); if(!e) return;
-  if(e.k==="sign"||e.k==="npc"||e.k==="sealed") showDialog(e.text+(e.link?" (Press E again to go there.)":""),e);
-  else if(e.k==="door"){ if(!G.freeDoors&&e.need&&pages()<e.need){ Sound.fx("clang"); showDialog("The door to "+e.label+" is sealed. It opens to one who carries "+e.need+" pages of the Codex. You hold "+pages()+". Mend what is broken, help whoever is hurt, and answer at the lecterns."); G.stats.sealed=(G.stats.sealed||0)+1; return; }
-    if(!G.freeDoors&&e.needFlag&&!S.flags[e.needFlag]){ Sound.fx("clang"); showDialog("The door to "+e.label+" does not know you yet. Finish the previous branch and bring its scroll home first."); G.stats.sealed=(G.stats.sealed||0)+1; return; }
+  if(e.k==="sign"){ if(e.link) showDialog(e.text+" (Press E again to go there.)",e); else say(e.text); }
+  else if(e.k==="npc"||e.k==="sealed") showDialog(e.text+(e.link?" (Press E again to go there.)":""),e);
+  else if(e.k==="door"){ if(!G.freeDoors&&e.need&&pages()<e.need){ Sound.fx("clang"); say("Sealed: needs "+e.need+" pages (you hold "+pages()+")."); G.stats.sealed=(G.stats.sealed||0)+1; return; }
+    if(!G.freeDoors&&e.needFlag&&!S.flags[e.needFlag]){ Sound.fx("clang"); say("The door to "+e.label+" opens after the previous branch's scroll returns."); G.stats.sealed=(G.stats.sealed||0)+1; return; }
     Sound.fx("door"); save(); enterRoom(e.to,e.at.x,e.at.y); save(); }
-  else if(e.k==="hoplite"){ if(e.st==="hurt") openEditor("remedy"); else showDialog("HOPLITE: I can stand, thanks to you. That spitter will trouble no one on this path again. A page blew against my shield while I sat here. It is yours."); }
-  else if(e.k==="terminal"){ const d=ROOM.ents.find(x=>x.k==="dragon"); if(e.anvil&&d&&!d.bellReady&&!S.solved[e.dev]&&!(e.dev==="counter"&&S.flags.counter)){ showDialog(e.dev==="counter"?"The anvil is cold. The dragon is not yet worth answering: survive its attacks and watch how its aura changes.":"The "+(e.dev==="rhythm"?"clock":"scales")+" will not answer yet. They are cold until you have seen how the dragon fights: survive one round of its attacks."); return; } if(e.anvil&&!d){ showDialog("The anvil has cooled. Its work here is done."); return; } openEditor(e.dev); }
-  else if(e.k==="shrine"&&e.grants==="guard"){ if(S.flags.guard){ showDialog("The pillar is quiet. "+ABILITIES.guard.how); return; } S.flags.guard=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y-4,30,["#9fe8ff","#eaffff","#fff"],2.4,44);
-    showDialog("NEW ABILITY: "+ABILITIES.guard.name.toUpperCase()+". "+ABILITIES.guard.how+" Try it on the spitter in the lane ahead. Then remember the gong behind bars in the Walled Grove: no blade could reach it."); }
-  else if(e.k==="shrine"){ if(S.flags.dash){ showDialog("The pillar is quiet. "+ABILITIES.dash.how); return; } S.flags.dash=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y-4,30,["#9fe8ff","#eaffff","#fff"],2.4,44);
-    showDialog("NEW ABILITY: "+ABILITIES.dash.name.toUpperCase()+". "+ABILITIES.dash.how+" Try it on the gap just ahead. It is shallow, and a vine leads out if you fall. Then remember the far terrace, and the hollow on the Great Olive."); }
+  else if(e.k==="hoplite"){ if(e.st==="hurt") openEditor("remedy"); else say("HOPLITE: I can stand, thanks to you. That spitter will trouble no one on this path again."); }
+  else if(e.k==="terminal"){ const d=ROOM.ents.find(x=>x.k==="dragon"); if(e.anvil&&d&&!d.bellReady&&!S.solved[e.dev]&&!(e.dev==="counter"&&S.flags.counter)){ say(e.dev==="counter"?"The anvil is cold. Survive one round and watch how the dragon's aura changes.":(e.dev==="rhythm"?"The clock is cold.":"The scales are cold.")+" Survive one round of attacks first."); return; } if(e.anvil&&!d){ say("The anvil has cooled. Its work here is done."); return; } openEditor(e.dev); }
+  else if(e.k==="shrine"&&e.grants==="guard"){ if(S.flags.guard){ say(ABILITIES.guard.how); return; } S.flags.guard=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y-4,30,["#9fe8ff","#eaffff","#fff"],2.4,44);
+    if(typeof pop==="function") pop(e.x+8,e.y-10,"MIRROR GUARD!","#9fe8ff");
+    say("NEW ABILITY: "+ABILITIES.guard.name.toUpperCase()+". "+ABILITIES.guard.how); }
+  else if(e.k==="shrine"){ if(S.flags.dash){ say(ABILITIES.dash.how); return; } S.flags.dash=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y-4,30,["#9fe8ff","#eaffff","#fff"],2.4,44);
+    if(typeof pop==="function") pop(e.x+8,e.y-10,"WIND STEP!","#9fe8ff");
+    say("NEW ABILITY: "+ABILITIES.dash.name.toUpperCase()+". "+ABILITIES.dash.how); }
   else if(e.k==="lectern") openQuiz(e.topic);
   else if(e.k==="bell") useBell(ROOM.ents.find(x=>x.k==="dragon")); }
 function touchThings(){ for(const e of ROOM.ents){ if(e.k==="lantern"&&overlap(P,{x:e.x-2,y:e.y-16,w:20,h:34})&&!(S.cp.room===ROOM.id&&S.cp.id===e.id)){ S.cp={room:ROOM.id,x:Math.floor(e.x/T),y:Math.floor(e.y/T)-1,id:e.id}; S.lit[e.id]=1; S.hp=S.maxHp; save(); Sound.fx("pickup"); Parts.burst(e.x+8,e.y-6,14,["#ffe27a","#fff"],1.6,30); say("Brazier lit. You will return here if you fall, and you can come back to it from the map. Hearts restored."); }
     if(e.k==="heart"&&overlap(P,e)&&S.hp<S.maxHp){ S.hp++; e.gone=true; Sound.fx("pickup"); if(typeof pop==="function") pop(cxOf(P),P.y-8,"+1 ♥","#93d06e"); }
-    if(e.k==="seed"&&overlap(P,e)){ S.got[e.id]=1; S.maxHp=Math.min(10,S.maxHp+1); S.hp=S.maxHp; e.gone=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y+8,24,["#e0523a","#fff","#93d06e"],2,40); showDialog("HEART SEED. You can now take one more hit: "+S.maxHp+" hearts."); } }
+    if(e.k==="seed"&&overlap(P,e)){ S.got[e.id]=1; S.maxHp=Math.min(10,S.maxHp+1); S.hp=S.maxHp; e.gone=true; save(); Sound.fx("win"); Parts.burst(e.x+8,e.y+8,24,["#e0523a","#fff","#93d06e"],2,40); if(typeof pop==="function") pop(e.x+8,e.y-6,"+1 MAX ♥","#ffe27a"); say("HEART SEED: Max hearts increased to "+S.maxHp+"!"); } }
   ROOM.ents=ROOM.ents.filter(e=>!e.gone); }
 
 /* ---------- one step of the world ---------- */
@@ -1266,18 +1269,24 @@ function openEditor(dev,opt){ const D=DEVICES[dev]; G.editing={dev,inputs:(opt&&
   const code=$("ed-code"); code.value=typeof S.drafts[dev]==="string"?S.drafts[dev]:D.starter; $("ed-out").innerHTML=""; $("ed-hints").innerHTML="";
   $("ed-checks").innerHTML=D.checks.map(k=>'<li><span class="chip">Not yet checked</span> '+esc(k.label)+'</li>').join("");
   const cb=$("ed-close"); cb.innerHTML="&#10005; Close the editor"; cb.classList.remove("go"); $("editor").hidden=false; $("editor").scrollTop=0; setEdButtons(false); code.focus(); }
-function closeEditor(){ if(!G.editing) return; const e=G.editing; G.editing=null; $("editor").hidden=true; In.reset(); CV.focus(); if(e.after) e.after(); }
+function closeEditor(){ if(!G.editing) return; const e=G.editing; clearTimeout(e.returnTimer); G.editing=null; $("editor").hidden=true; In.reset(); CV.focus(); if(e.after) e.after(); }
 function setEdButtons(busy){ const ready=Py.state==="ready"; $("ed-run").disabled=busy||!ready; $("ed-stop").disabled=!busy;
   $("ed-status").textContent=ready?"Python is ready.":Py.state==="failed"?"Python could not start in this browser. Your draft is saved. Try reloading the page in Chrome.":"Python is waking up. The first time can take up to a minute. The RUN PYTHON button will turn on by itself when it is ready."; $("ed-status").className="status "+Py.state; }
-async function runEditor(){ const e=G.editing; if(!e) return; const D=DEVICES[e.dev], code=$("ed-code").value, out=$("ed-out"); setEdButtons(true); out.innerHTML='<p class="note">Running.</p>';
+async function runEditor(){ const e=G.editing; if(!e) return; clearTimeout(e.returnTimer); const D=DEVICES[e.dev], code=$("ed-code").value, out=$("ed-out"); setEdButtons(true); out.innerHTML='<p class="note">Running.</p>';
   const r=await Py.run({code,inputs:e.inputs,vars:D.reads,cases:D.cases||[],calls:D.calls||[],checks:D.checks.map(k=>({expr:k.expr,replace:k.replace||null,inputs:k.inputs||null}))}); if(G.editing!==e) return; setEdButtons(false); if(r.busy){ out.innerHTML='<p class="note">Python is still getting ready. Try again in a moment.</p>'; return; }
   if(r.stopped){ out.innerHTML='<div class="err"><strong>Stopped.</strong> '+(r.stopped==="timeout"?"The program ran for more than 8 seconds.":"You stopped the program.")+' Your code is still here.</div>'; return; }
   let html='<pre class="screen" aria-label="Output">'+esc(r.screen||"(Nothing was printed.)")+'</pre>';
   if(r.err){ html+='<div class="err"><strong>'+esc(r.err.type)+(r.err.line?" on line "+r.err.line:"")+'.</strong> '+esc(r.err.msg)+'<br>'+esc(oliveTip(code,r.err)||PY_TIPS[r.err.type]||"Read the message, look at the line it names, and try again.")+'</div><p class="note">Nothing was sent to the device. Fix the line and run again. Your draft is saved.</p>'; G.stats.pyErrors=(G.stats.pyErrors||0)+1; }
   const res=r.results||[], all=res.length===D.checks.length&&res.every(Boolean);
   $("ed-checks").innerHTML=D.checks.map((k,i)=>'<li class="'+(res[i]?"ok":"no")+'"><span class="chip">'+(res[i]?"Passed":"Not yet")+'</span> '+esc(k.label)+(res[i]||r.err&&i>0?"":'<br><span class="note">'+esc(k.fix)+'</span>')+'</li>').join("");
-  if(!r.err){ const had=!!S.solved[e.dev], msg=applyDevice(e.dev,r.vals||{},all,e,r); if(all){oliveRecord(e.dev,code);if(!had) Sound.fx("olive"); S.solved[e.dev]=true;} save(); if(all&&!had&&PAGE_DEVICES.includes(e.dev)){ const after=e.after; e.after=()=>{ if(after) after(); G.pageDue=90; }; } html+='<div class="sent"><strong>Sent to the device.</strong> '+esc(msg)+' Press the green WATCH RESULT button to see what happens.</div>'; e.ran=true; }
-  out.innerHTML=html; if(!r.err){ const cb=$("ed-close"); cb.innerHTML="Close and watch what happens &rarr;"; cb.classList.add("go"); cb.focus(); } out.scrollIntoView({block:"nearest"}); }
+  if(!r.err){ const had=!!S.solved[e.dev], msg=applyDevice(e.dev,r.vals||{},all,e,r); if(all){oliveRecord(e.dev,code);if(!had) Sound.fx("olive"); S.solved[e.dev]=true;} save(); if(all&&!had&&PAGE_DEVICES.includes(e.dev)){ const after=e.after; e.after=()=>{ if(after) after(); G.pageDue=90; }; } html+='<div class="sent"><strong>Sent to the device.</strong> '+esc(msg)+(all?' Returning to the world...':' Press the green WATCH RESULT button to see what happens.')+'</div>'; e.ran=true; if(all&&!G.manual){
+    const apply=e.after;
+    e.after=()=>{ const previous=G.toast; if(apply)apply();
+      const outcome=G.toast&&G.toast!==previous?G.toast.text:"";
+      say(D.checks.length+" of "+D.checks.length+" checks passed. "+outcome);
+    };
+    e.returnTimer=setTimeout(()=>{ if(G.editing===e&&$("ed-code").value===code)closeEditor(); },450); } }
+  out.innerHTML=html; if(!r.err){ const cb=$("ed-close"); cb.innerHTML="Close and watch what happens &rarr;"; cb.classList.add("go"); if(!all) cb.focus(); } out.scrollIntoView({block:"nearest"}); }
 /* The device does what the program says, right or wrong. That is the feedback. */
 function applyDevice(dev,vals,all,e,r){ const v=vals[DEVICES[dev].reads[0]], isInt=v&&v.t==="int"&&v.v!=null;
   if(dev==="remedy"){ const L=vals.leaves, H2=vals.honey, okL=L&&L.t==="int"&&L.v===12, okH=H2&&H2.t==="int"&&H2.v===24, h=ROOM.ents.find(x=>x.k==="hoplite");
@@ -1467,23 +1476,20 @@ function cutStep(){ const q=G.cut; q.bars=Math.min(16,q.bars+1); G.t++; Parts.up
   P.vy=Math.min(P.vy+PHYS.grav,PHYS.fall); P.vx=0; moveBody(P,ROOM,null); P.animT++;
   if(In.p.pause){ endCut(); return; }
   const st=q.steps[q.i]; if(!st){ endCut(); return; } q.t++;
-  if(st.say){ if(q.t===1) showDialog(st.say.replace("{name}",S.name||"Student")); if(In.p.use||In.p.jump){ if(G.dialog&&G.dialog.t*1.6<G.dialog.text.length) G.dialog.t=1e9; else { G.dialog=null; q.i++; q.t=0; } } }
+  if(st.say){ if(q.t===1){showDialog(st.say.replace("{name}",S.name||"Student"));if(q.fast)G.dialog.t=1e9;} if(In.p.use||In.p.jump){ if(G.dialog&&G.dialog.t*1.6<G.dialog.text.length) G.dialog.t=1e9; else { G.dialog=null; q.i++; q.t=0; } } }
   else if(st.run){ st.run(q,q.t); if(q.t>=(st.t||1)){ q.i++; q.t=0; } } }
 function endCut(){ const q=G.cut; if(!q) return; G.cut=null; G.dialog=null; if(q.done) q.done(); }
-function startIntro(){ const a={}; const mentorX=10*T, floor=56*T;
+function startIntro(){
   startCut([
-   {run:q=>{ q.actors.book=true; P.face=1; },t:30},
-   {say:"MENTOR: Welcome to the Lyceum of the Great Olive, {name}. Every student arrives carrying one thing: a Codex. Its pages are blank. What you truly come to know, you will write there yourself."},
-   {say:"MENTOR: Four great branches grow from this one trunk, one for each part of who a graduate becomes. Press M at any time to see them."},
-   {run:(q,t)=>{ if(t===1){ Sound.fx("roar"); Cam.shake=30; q.actors.dragon={x:P.x+260,y:P.y-190}; } const d=q.actors.dragon; d.x+=((P.x-40)-d.x)*.06; d.y+=((P.y-86)-d.y)*.06; },t:80},
-   {say:"DRAGON OF PRIDE: A book of your own? How small. Whatever is worth knowing, I know already."},
-   {run:(q,t)=>{ const d=q.actors.dragon; if(t===1){ q.actors.book=false; q.actors.stolen=true; Sound.fx("hurt"); Cam.shake=14; P.stun=0; for(let i=0;i<46;i++) Parts.add(P.x+5,P.y-6,(Math.random()-.5)*4,-1.5-Math.random()*3.5,120+Math.random()*80,i%3?"#fff7d0":"#e8c95a",2,-.01); }
-       d.x+=1.2; d.y-=2.2; },t:110},
-   {run:q=>{ q.actors.dragon=null; q.actors.stolen=false; },t:20},
-   {say:"MENTOR: The Dragon of Pride. It and its three kin nest in the branches: Envy, Sloth, and Greed. It has torn your Codex apart and scattered the pages across the tree."},
-   {say:"MENTOR: Pages come back to those who do real work. Mend what is broken. Help whoever is hurt. Answer at the lecterns. Gather enough and the dragon's door will open to you."},
-   {say:"MENTOR: Take this blade and this shield. The vine on the trunk is your road. Climb, {name}."},
-  ], ()=>{ S.flags.intro=true; save(); say("Climb the Great Olive. Recover the pages of your Codex."); });
+   {run:q=>{ q.actors.book=true; P.face=1; },t:16},
+   {run:(q,t)=>{ if(t===1){ Sound.fx("roar"); Cam.shake=22; q.actors.dragon={x:P.x+220,y:P.y-160}; } const d=q.actors.dragon; d.x+=((P.x-40)-d.x)*.09; d.y+=((P.y-86)-d.y)*.09; },t:48},
+   {say:"DRAGON OF PRIDE: A Codex of your own, {name}? How small. Let us see you gather its pages from the four branches!"},
+   {run:(q,t)=>{ const d=q.actors.dragon; if(t===1){ q.actors.book=false; q.actors.stolen=true; Sound.fx("hurt"); Cam.shake=12; P.stun=0; for(let i=0;i<36;i++) Parts.add(P.x+5,P.y-6,(Math.random()-.5)*4,-1.5-Math.random()*3.5,90+Math.random()*60,i%3?"#fff7d0":"#e8c95a",2,-.01); }
+       d.x+=1.8; d.y-=2.6; },t:65},
+   {run:q=>{ q.actors.dragon=null; q.actors.stolen=false; },t:10},
+   {say:"MENTOR: Pride, Envy, Sloth, and Greed hold your Codex. Take this blade and shield, {name}: mend what is broken, answer at lecterns, and climb the trunk vine."},
+  ], ()=>{ S.flags.intro=true; save(); say("Recover your Codex. Climb the vine or press M for the map."); });
+  if(G.cut)G.cut.fast=true;
 }
 function drawCut(c,ox,oy){ const q=G.cut, a=q.actors, t=G.t;
   if(a.book){ const bx=Math.round(P.x-ox)+11, by=Math.round(P.y-oy)+7; px(c,bx-1,by-1,8,9,"#12081c"); px(c,bx,by,6,7,"#7a1f2b"); px(c,bx+1,by+1,4,5,"#fff7d0"); px(c,bx,by+3,6,1,"#e8c95a"); }
@@ -1606,7 +1612,7 @@ draw=function(){baseDraw();if(G.mode!=='play'||G.cut||G.dialog)return;const ox=C
 const baseOpenEditor=openEditor;
 openEditor=function(dev,opt){baseOpenEditor(dev,opt);$('ed-close').textContent='Return to game';$('ed-concept').textContent='PYTHON LAB • '+DEVICES[dev].concept;};
 const baseRunEditor=runEditor;
-runEditor=async function(){await baseRunEditor();if(G.editing&&G.editing.ran){$('ed-close').textContent='▶ WATCH RESULT IN THE WORLD';$('ed-close').classList.add('go');$('ed-out').insertAdjacentHTML('beforeend','<p class="effect-note">YOUR PYTHON → DEVICE RESULT → WORLD CHANGE<br>Use Watch Result, then move, climb, or fight to test what your code changed.</p>');}};
+runEditor=async function(){await baseRunEditor();if(G.editing&&G.editing.ran){$('ed-close').textContent='▶ WATCH RESULT IN THE WORLD';$('ed-close').classList.add('go');if($('ed-checks').querySelectorAll('li.no').length>0)$('ed-out').insertAdjacentHTML('beforeend','<p class="effect-note">YOUR PYTHON → DEVICE RESULT → WORLD CHANGE<br>Use Watch Result, then move, climb, or fight to test what your code changed.</p>');}};
 // Save files are portable; restoring never trusts arbitrary fields or executable content.
 function exportSave(){if(Py.job){$('save-status').textContent='Wait for Python to finish before exporting.';return;}if(G.editing&&!G.editing.quiz)closeEditor();const blob=new Blob([JSON.stringify({format:'python-quest-save',version:1,exportedAt:new Date().toISOString(),state:S},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Python-Quest-'+(S.name||'Student')+'-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function parseSave(raw){const o=JSON.parse(raw);if(o.format&&o.format!=='python-quest-save')throw Error('This is not a Python Quest save.');if(o.format&&o.version!==1)throw Error('Unsupported save version.');const state=validState(o.state||o);if(!state)throw Error('Invalid save: expected adventure version 1.');return state;}
@@ -2283,7 +2289,7 @@ const LESSONS = {
 };
 let LS = null;
 function lessonOpen(i,back){ if(!QZ||!LESSONS[QZ.tid]) return; LS={i:i||0,back:!!back}; renderLesson(); }
-function lessonLeave(){ (G.lessonSeen=G.lessonSeen||{})[QZ.tid]=true; LS=null; QZ.order=null; renderQuestion(); }
+function lessonLeave(){ (G.lessonSeen=G.lessonSeen||{})[QZ.tid]=true; if(S){ (S.seenLessons=S.seenLessons||{})[QZ.tid]=true; save(); } LS=null; QZ.order=null; renderQuestion(); }
 function renderLesson(){ const cards=LESSONS[QZ.tid], cd=cards[LS.i], last=LS.i===cards.length-1; quizHead();
   let h='<p class="qnum">Lesson scroll &middot; idea '+(LS.i+1)+' of '+cards.length+'</p><h3 class="ls-h">'+esc(cd.h)+'</h3><p class="ls-t">'+esc(cd.text)+'</p><p class="todo"><strong>What to do</strong> 1. Press RUN to see what this example prints. &nbsp;2. If you like, change the code in the gold box and run it again. &nbsp;3. Press '+(last?(LS.back?"BACK TO THE QUESTION":"BEGIN THE QUESTIONS"):"NEXT IDEA")+'. Nothing here is graded.</p>'+filesHTML(cd);
   h+='<label class="l ed-tag" for="ls-code">Edit here (optional): the example</label><textarea id="ls-code" class="codebox" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="'+Math.max(4,cd.code.split("\n").length+1)+'">'+esc(cd.code)+'</textarea>';
@@ -2303,7 +2309,7 @@ async function lessonRun(cd){ const out=$("ls-out"), cur=LS, btn=$("ls-run"); if
   const run=(r.runs||[])[0]||{out:""};
   out.innerHTML='<p class="note"><strong>It printed:</strong></p><pre class="screen">'+esc(run.out||"(nothing)")+'</pre>'+(run.err?'<div class="err"><strong>'+esc(run.err.type)+(run.err.line?" on line "+run.err.line:"")+'.</strong> '+esc(run.err.msg)+'<br>'+esc(PY_TIPS[run.err.type]||"Read the message and look at the line it names.")+'</div>':''); }
 const lessonOpenQuiz = openQuiz;
-openQuiz = function(tid){ LS=null; lessonOpenQuiz(tid); if(!QZ||!LESSONS[tid]) return; const st=quizState(tid); if(!st.done&&st.got.length===0&&!G.noLesson&&!(G.lessonSeen&&G.lessonSeen[tid])) lessonOpen(0,false); };
+openQuiz = function(tid){ LS=null; lessonOpenQuiz(tid); if(!QZ||!LESSONS[tid]) return; const st=quizState(tid), seen=(G.lessonSeen&&G.lessonSeen[tid])||(S&&S.seenLessons&&S.seenLessons[tid]); if(!st.done&&st.got.length===0&&!G.noLesson&&!seen) lessonOpen(0,false); };
 const lessonQuizHead = quizHead;
 quizHead = function(){ lessonQuizHead(); let b=$("qz-scroll"); if(!b){ b=document.createElement("button"); b.id="qz-scroll"; b.type="button"; b.className="btn back ls-open"; b.innerHTML="&larr; Back to the lesson scroll"; b.onclick=()=>lessonOpen(0,true); $("qz-dots").insertAdjacentElement("afterend",b); }
   b.style.display=(LS||!QZ||!LESSONS[QZ.tid])?"none":""; if(QZ) $("qz-title").textContent=QZ.tp.title; };
@@ -4096,28 +4102,44 @@ const stepState = tid => (S.steps||{})[tid];
 const stepsDone = tid => !!(stepState(tid)&&stepState(tid).done);
 const WRITE_RUNG = "Write the program";
 /* Optional terminals stay closed until the idea they use has been taught. */
-const SIDE_GATE = { rootlamp:"1.1", q_grove:"1.3", pulse_cfg:"2.1", owl_ai:"2.4", q_agora:"2.4", chime_cfg:"3.3", q_observatory:"4.1", ration_cfg:"5.1", q_harbor:"5.2" };
+const SIDE_GATE = { q_grove:"1.3", pulse_cfg:"2.1", owl_ai:"2.4", q_agora:"2.4", chime_cfg:"3.3", q_observatory:"4.1", ration_cfg:"5.1", q_harbor:"5.2" };
 
 /* ---------- saved state ---------- */
 const ladderValid=validState;
-validState=function(o){ const s=ladderValid(o); if(!s) return s; s.steps={}; s.progs={}; s.practice=0;
+validState=function(o){ const s=ladderValid(o); if(!s) return s; s.steps={}; s.progs={}; s.practice=0; s.seenLessons={};
+  if(o&&o.seenLessons&&typeof o.seenLessons==="object") Object.keys(o.seenLessons).slice(0,40).forEach(k=>{ if(o.seenLessons[k]===true) s.seenLessons[k]=true; });
   if(o&&o.steps&&typeof o.steps==="object") for(const tid of Object.keys(STEP_TOPIC)){ const q=o.steps[tid], tp=STEP_TOPIC[tid]; if(!q||typeof q!=="object") continue; const ids=tp.questions.map(x=>x.id);
     const got=(Array.isArray(q.got)?q.got:[]).filter((v,i,a)=>ids.includes(v)&&a.indexOf(v)===i); s.steps[tid]={got,done:q.done===true&&got.length===ids.length,first:Number.isInteger(q.first)?Math.max(0,Math.min(ids.length,q.first)):0}; }
   if(o&&o.progs&&typeof o.progs==="object") for(const tp of LADDER_TOPICS) for(const q of tp.questions){ const v=o.progs[q.id]; if(typeof v==="string"&&q.rung===WRITE_RUNG&&s.steps[tp.id]&&s.steps[tp.id].got.includes(q.id)) s.progs[q.id]=v.slice(0,3000); }
   if(o&&Number.isInteger(o.practice)) s.practice=Math.max(0,Math.min(9999,o.practice));
   return s; };
 
-/* ---------- ladders in front of terminals and of lectern 1.1 ---------- */
+/* ---------- ladders in front of terminals and of lectern 1.1 (optional warm-up, never forced) ---------- */
 const ladderSkipped = id => !!(G.ladderSkip&&G.ladderSkip[id]);
 const ladderOpenEditor=openEditor;
 openEditor=function(dev,opt){ if(!G.noLadder&&!(opt&&opt.skipLadder)){
     const gate=SIDE_GATE[dev], gq=gate&&QUESTS.find(q=>q.n===gate);
-    if(gq&&!questDone(gq)&&!S.solved[dev]){ Sound.fx("clang"); showDialog("NOT YET. This optional task uses an idea that is taught in quest "+gate+". Come back when quest "+gate+" is done, and it will be waiting for you."); return; }
-    const tp=LADDER_FOR[dev]; if(tp&&!S.solved[dev]&&!stepsDone(tp.id)&&!ladderSkipped(dev)){ openQuiz(tp.id); return; } }
-  ladderOpenEditor(dev,opt); };
+    if(gq&&!questDone(gq)&&!S.solved[dev]){ Sound.fx("clang"); say("Optional task locked until quest "+gate+" is done."); return; } }
+  ladderOpenEditor(dev,opt);
+  const oldW=$("ed-warmup"); if(oldW) oldW.remove();
+  const tp=LADDER_FOR[dev];
+  if(tp&&!stepsDone(tp.id)&&$("ed-close")){
+    const wb=document.createElement("button"); wb.type="button"; wb.className="btn dark"; wb.id="ed-warmup"; wb.textContent="Warm-up steps";
+    wb.onclick=()=>{ closeEditor(); openQuiz(tp.id); };
+    $("ed-close").insertAdjacentElement("beforebegin",wb);
+  } };
 const ladderOpenQuiz=openQuiz;
-openQuiz=function(tid){ if(tid==="t01"&&!G.noLadder&&!stepsDone("L_t01")&&!ladderSkipped("t01")&&!(S.quiz.t01&&(S.quiz.t01.done||S.quiz.t01.got.length))){ ladderOpenQuiz("L_t01"); return; }
-  ladderOpenQuiz(tid); };
+openQuiz=function(tid){ ladderOpenQuiz(tid); };
+const paceHead=quizHead;
+quizHead=function(){
+ paceHead();
+ $("first-steps")?.remove();
+ if(QZ.tid!=="t01"||stepsDone("L_t01")||quizState("t01").done)return;
+ const b=document.createElement("button");
+ b.type="button"; b.id="first-steps"; b.className="btn dark"; b.textContent="First steps";
+ b.onclick=()=>{closeQuiz();openQuiz("L_t01")};
+ $("qz-x").before(b);
+};
 function ladderGoOn(tp){ const f=tp.for; closeQuiz(); if(!f) return; if(f==="t01") openQuiz("t01"); else openEditor(f,{skipLadder:true,...(f==="bell"?{inputs:[String(ROOM.ents.find(e=>e.k==="dragon")?.strength||24)]}:{})}); }
 function ladderSummary(st,all,NQ){ const tp=QZ.tp; let h;
   if(tp.practice){ if(all&&!QZ.counted){ QZ.counted=true; S.practice=(S.practice||0)+1; save(); Sound.fx("win"); }

@@ -1,8 +1,8 @@
-PYTHON QUEST   /   SCHOLAR
+PYTHON QUEST   /   PACING
 Extract the complete folder before opening index.html in a recent desktop browser.
 No server or login is required. Allow the embedded Python runtime to load.
 Choose New Game and press Enter. Use the arrows to customize a character. Move with A and D, hold Space to jump, climb with Up, read with E, strike with X and guard with C. Press M for the map. Music starts when you choose Music. Scholar Assist offers a gentler route.
 
-For homework, open Assignments, select the exact number and choose Start. If a lesson is open, close it before switching tasks. Save the practice slip after completing the Python. If you miss it, reopen the same number under Assignments. Export your save privately before leaving a shared device. A different browser, folder or device may have a different save.
+For homework, open Assignments, select the exact number and choose Start. If a lesson is open, close it before switching tasks. Successful device code returns you to play automatically. Open Assignments and choose the quest number to save your slip. First steps and Warm-up steps are optional. If you miss it, reopen the same number under Assignments. Export your save privately before leaving a shared device. A different browser, folder or device may have a different save.
 
 The course outline links to all 51 current quests. Use the game for numbered assignments. Submit graded work in JuiceMind. Practice is local and subject to teacher review. Only share your work with your teacher. This folder contains no teacher guide.
